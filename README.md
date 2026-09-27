@@ -1,1 +1,341 @@
-# transcendence
+*This project has been created as part of the 42 curriculum by anacpp.*
+
+# CommonRoom — ft_transcendence
+
+> **Status:** Planning / Definition  
+> **Project:** ft_transcendence  
+> **Product:** CommonRoom  
+> **Repository:** `anacpp/transcendence`
+
+> [!NOTE]
+> This is the initial README. Team GitHub logins, final architecture, technical stack, contribution ownership, and implemented modules will be updated as the project progresses. Before evaluation, the first line must list every team member login exactly as required by the subject.
+
+## Description
+
+**CommonRoom** is a social platform for discovering, following, and discussing books, movies, series, and anime in groups.
+
+The product is organized around **clubs** and **consumption cycles** rather than around a simple media catalog. Users can discover a title, join a club, follow their progress, participate in discussions protected against spoilers, vote on what the group should consume next, chat in real time, review titles, and eventually receive personalized recommendations.
+
+### Product goal
+
+Create a coherent multi-user social experience that connects:
+
+`Discover → Join → Cycle → Progress → Discuss → Review → Recommend`
+
+### Key planned features
+
+- User registration, login, profiles, avatars, and friendships
+- Unified catalog for books, movies, series, and anime
+- Advanced search for media, clubs, and users
+- Clubs with members, roles, rules, and privacy modes
+- Consumption cycles with dates, checkpoints, polls, and history
+- Progress tracking for different media types
+- Spoiler-aware discussions controlled by server-side authorization
+- Reviews, ratings, comments, likes, and activity feed
+- Real-time chat, presence, poll updates, and notifications
+- Personalized recommendation system using machine learning
+- PWA support
+- Persistent gamification
+- AI-assisted content moderation
+
+## Current Project Phase
+
+The project is currently in its **definition and foundation phase**.
+
+Two workstreams are being refined before implementation:
+
+1. **Architecture and Stack**
+   - Architecture model
+   - Languages and frameworks
+   - Database and data model
+   - External integrations
+   - Docker and execution strategy
+   - CI/CD and deployment
+
+2. **UX, Flows and Screens**
+   - Main user journey
+   - Navigation structure
+   - Authentication
+   - Discovery
+   - Clubs and cycles
+   - Progress and discussions
+   - Social features
+   - Interface states and responsive behavior
+
+The PRD contains technical proposals, but they are **not considered final architecture decisions** until the architecture documentation is reviewed by the team.
+
+## Team Information
+
+| Member | GitHub login | Initial responsibility | Responsibilities |
+| --- | --- | --- | --- |
+| Ana Carla | `anacpp` | Product / Project organization | Product definition, backlog organization, GitHub Project, documentation consolidation and product validation |
+| Raquel Jacques | TBD | Architecture | General architecture, languages, technologies and major technical decisions |
+| Júlio | TBD | Data / Integrations | Database, entities, relationships, costs and external integrations |
+| Ana Cabral | TBD | Infrastructure / DevOps | Docker, CI/CD, deployment and infrastructure strategy |
+| João | TBD | UX / Design | Main product flows, screen structure and initial UX definition |
+
+> Formal 42 roles (PO, PM/Scrum Master, Tech Lead/Architect and Developers) will be finalized and documented before development begins. All members remain contributors to the implementation.
+
+## Project Management
+
+### Work organization
+
+The project is organized using GitHub Issues and GitHub Projects.
+
+Current hierarchy:
+
+- **Epic**
+  - **Task**
+    - **Subtask / checklist item**
+
+Initial epics:
+
+- **EA — Architecture and Stack Definition**
+- **EU — UX, Flows and Screens**
+- **E0 — Engineering Foundation**
+
+Product implementation epics will follow after the definition phase.
+
+### Project fields
+
+The GitHub Project uses planning fields such as:
+
+- Status
+- Priority
+- Size
+- Estimate
+- Start date
+- Target date
+- Milestone
+- Assignee / Owner
+
+### Status workflow
+
+`Backlog → Refinement → Ready → In Progress → Review → Done`
+
+### Meetings
+
+The team plans to hold at least one fixed weekly synchronization meeting.
+
+If a member cannot attend, they are expected to review the decisions made and share the status of their current work.
+
+### Documentation
+
+Project documentation is centralized in the shared project Drive and referenced from GitHub when relevant.
+
+### Communication channel
+
+TBD by the team.
+
+## Technical Stack
+
+The final technical stack is **under architecture review**.
+
+The current PRD proposes the following candidate stack:
+
+| Layer | Proposed technology | Status |
+| --- | --- | --- |
+| Frontend | React + TypeScript + Vite | Under review |
+| UI | Tailwind CSS + custom components | Under review |
+| Backend | NestJS + TypeScript | Under review |
+| Database | PostgreSQL | Under review |
+| ORM | Prisma | Under review |
+| Real-time | Socket.IO / WebSockets | Under review |
+| Authentication | Secure cookies/tokens + Argon2 | Under review |
+| Containers | Docker + Docker Compose | Under review |
+| Reverse proxy / TLS | Nginx or Traefik | Under review |
+| Testing | Vitest/Jest + Supertest + Playwright | Under review |
+| ML | TypeScript worker or Python/FastAPI service | Under review |
+
+The final choices, versions, constraints, and trade-offs will be recorded in the architecture documentation before implementation.
+
+## Database Schema
+
+The final database schema has not yet been approved.
+
+The initial domain model defined in the PRD includes:
+
+- `User`
+- `Friendship`
+- `Media`
+- `MediaMetadata`
+- `Club`
+- `ClubMember`
+- `Cycle`
+- `Checkpoint`
+- `Progress`
+- `Post`
+- `Comment`
+- `Review`
+- `Rating`
+- `Poll`
+- `Vote`
+- `Message`
+- `Notification`
+- `RecommendationEvent`
+- `Reward`
+- `ModerationAction`
+
+A finalized ERD, field definitions, relationships, constraints, and data types will be added after the architecture and database refinement tasks are completed.
+
+## Features List
+
+The following table represents the **planned scope**, not completed implementation.
+
+| Epic | Scope | Status |
+| --- | --- | --- |
+| EA | Architecture and stack definition | Refinement |
+| EU | UX, navigation, flows and screens | Refinement |
+| E0 | Engineering foundation | Backlog |
+| E1 | Identity and access | Planned |
+| E2 | Catalog and discovery | Planned |
+| E3 | Clubs and cycles | Planned |
+| E4 | Progress and spoiler-aware discussion | Planned |
+| E5 | Real-time interaction | Planned |
+| E6 | Recommendations and product evolution | Planned |
+
+Feature ownership will be added as implementation tasks are assigned.
+
+## Planned Modules
+
+The current product plan targets up to **18 potential module points**. Only fully implemented and demonstrable modules will be declared during evaluation.
+
+### Major modules — 2 points each
+
+| Module | Points | Planned product use | Status |
+| --- | ---: | --- | --- |
+| Frontend and backend frameworks | 2 | Web application architecture | Planned |
+| Real-time features | 2 | Chat, presence, polls and live updates | Planned |
+| Allow users to interact | 2 | Profiles, friends and chat | Planned |
+| Standard user management | 2 | Profile editing, avatar and online status | Planned |
+| Organization system | 2 | Clubs, memberships and internal actions | Planned |
+| Recommendation system using ML | 2 | Personalized media and club recommendations | Planned |
+
+### Minor modules — 1 point each
+
+| Module | Points | Planned product use | Status |
+| --- | ---: | --- | --- |
+| ORM | 1 | Database modeling and migrations | Planned |
+| Notification system | 1 | Persistent product notifications | Planned |
+| Advanced search | 1 | Filters, sorting and pagination | Planned |
+| PWA | 1 | Installability and controlled offline support | Planned |
+| Gamification | 1 | Achievements, badges and challenges | Planned |
+| Content moderation AI | 1 | Automated moderation of public user-generated content | Planned |
+
+> The module list is a planning proposal and may change after technical validation. Incomplete modules count as zero and must not be presented as completed.
+
+## Instructions
+
+The project is not yet in an executable implementation state.
+
+### Current prerequisites
+
+For the planning phase:
+
+- Git
+- GitHub account with access to this repository
+- Access to the project documentation
+- Access to the GitHub Project board
+
+### Local execution
+
+Local execution instructions will be added after **EA — Architecture and Stack Definition** and the first engineering foundation tasks are completed.
+
+The final instructions will include:
+
+1. Required software and versions
+2. Repository cloning
+3. Environment configuration
+4. `.env.example` usage
+5. Dependency installation
+6. Database setup
+7. Migrations
+8. Seed data
+9. Application startup
+10. Tests
+11. Build
+12. Docker / Docker Compose execution
+
+## Individual Contributions
+
+This section will be updated throughout the project instead of being reconstructed only at the end.
+
+| Member | Contributions | Challenges / decisions |
+| --- | --- | --- |
+| Ana Carla | Initial product documentation, backlog structure, GitHub Project organization and project setup | In progress |
+| Raquel Jacques | TBD | TBD |
+| Júlio | TBD | TBD |
+| Ana Cabral | TBD | TBD |
+| João | TBD | TBD |
+
+## Resources
+
+### Project sources
+
+- **ft_transcendence Subject v21.2** — official project requirements and module rules
+- **CommonRoom PRD** — product requirements, epics, business rules, dependencies and acceptance criteria
+- **CommonRoom Product + Technical Blueprint** — product concept, initial architecture proposal and module strategy
+- **GitHub Issues / Project** — backlog, ownership, priorities and delivery tracking
+
+### Candidate technical references
+
+These references may change after the architecture decision:
+
+- React documentation — https://react.dev/
+- NestJS documentation — https://docs.nestjs.com/
+- PostgreSQL documentation — https://www.postgresql.org/docs/
+- Prisma documentation — https://www.prisma.io/docs/
+- Docker documentation — https://docs.docker.com/
+- Socket.IO documentation — https://socket.io/docs/v4/
+- Playwright documentation — https://playwright.dev/docs/intro
+
+### AI usage
+
+AI tools have been used during the initial planning phase to support:
+
+- Structuring and reviewing product documentation
+- Decomposing epics into tasks and subtasks
+- Drafting acceptance criteria and Definitions of Done
+- Organizing the initial GitHub backlog
+- Drafting this initial README
+
+AI-generated material is reviewed by the team before being treated as a project decision.
+
+At this stage, no production implementation should be assumed to have been generated or validated solely through AI.
+
+## Milestones
+
+Current planning structure:
+
+- **M0 — Definitions & Foundation**
+  - Architecture decisions
+  - UX definition
+  - Engineering foundation
+
+- **M1 — MVP**
+  - Core user journey integrated and demonstrable
+
+- **M2 — Evaluation Ready**
+  - Mandatory core requirements
+  - Documentation
+  - Complete module evidence
+  - Deployment and recovery demonstration
+
+## Definition of Done
+
+A feature or module is considered complete only when:
+
+- Its functional requirements are implemented
+- Success and error scenarios are tested
+- Authorization and permissions are validated
+- Multi-user / concurrency behavior is tested when applicable
+- It is integrated with the rest of the application
+- Documentation is updated
+- The team can demonstrate and explain the implementation
+- There are no incomplete dependencies required for the claimed module
+
+## Project Status
+
+**Current phase:** Definition / Refinement  
+**Next milestone:** M0 — Definitions & Foundation  
+**Target delivery:** Mid-November 2026
