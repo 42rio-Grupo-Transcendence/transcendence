@@ -112,11 +112,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
       POSTGRES_DB: commonroom
     ports:
-      - "127.0.0.1:5432:5432"
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U commonroom -d commonroom"]
+      test: ['CMD-SHELL', 'pg_isready -U commonroom -d commonroom']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -127,17 +127,17 @@ volumes:
 
 ### O que cada parte faz?
 
-| Configuração | Função |
-|---|---|
-| `postgres:17` | Usa a imagem oficial do PostgreSQL, série 17. |
-| `container_name` | Nome previsível do container para diagnóstico. |
-| `restart: unless-stopped` | Reinicia o serviço em condições usuais, salvo parada intencional. |
-| `POSTGRES_USER` | Usuário criado na inicialização de um banco novo. |
-| `POSTGRES_PASSWORD` | Senha inicial, recebida do `.env` da raiz. |
-| `POSTGRES_DB` | Banco criado na inicialização. |
-| `127.0.0.1:5432:5432` | Expõe a porta apenas no loopback do host. |
-| `postgres_data` | Persiste os arquivos do banco entre reinicializações do container. |
-| `healthcheck` | Verifica se o PostgreSQL está aceitando conexões. |
+| Configuração              | Função                                                             |
+| ------------------------- | ------------------------------------------------------------------ |
+| `postgres:17`             | Usa a imagem oficial do PostgreSQL, série 17.                      |
+| `container_name`          | Nome previsível do container para diagnóstico.                     |
+| `restart: unless-stopped` | Reinicia o serviço em condições usuais, salvo parada intencional.  |
+| `POSTGRES_USER`           | Usuário criado na inicialização de um banco novo.                  |
+| `POSTGRES_PASSWORD`       | Senha inicial, recebida do `.env` da raiz.                         |
+| `POSTGRES_DB`             | Banco criado na inicialização.                                     |
+| `127.0.0.1:5432:5432`     | Expõe a porta apenas no loopback do host.                          |
+| `postgres_data`           | Persiste os arquivos do banco entre reinicializações do container. |
+| `healthcheck`             | Verifica se o PostgreSQL está aceitando conexões.                  |
 
 **Importante:** o volume `postgres_data` é gerenciado pelo Docker; ele **não** é um diretório do Git. Parar/remover o container normalmente não apaga os dados se o volume for preservado.
 
@@ -176,10 +176,10 @@ A tabela `"User"` exige aspas para preservar as letras maiúsculas do identifica
 
 Existem **dois arquivos `.env` com finalidades diferentes**:
 
-| Arquivo | Quem utiliza | Variável |
-|---|---|---|
-| `.env` (raiz) | Docker Compose | `POSTGRES_PASSWORD` |
-| `apps/api/.env` | Prisma CLI e NestJS, na execução local da API | `DATABASE_URL` |
+| Arquivo         | Quem utiliza                                  | Variável            |
+| --------------- | --------------------------------------------- | ------------------- |
+| `.env` (raiz)   | Docker Compose                                | `POSTGRES_PASSWORD` |
+| `apps/api/.env` | Prisma CLI e NestJS, na execução local da API | `DATABASE_URL`      |
 
 Exemplo **fictício**, sem credenciais reais:
 
@@ -383,12 +383,12 @@ pnpm dev:web
 
 Com o Docker e a API em execução:
 
-| Verificação | Como testar | Resultado esperado |
-|---|---|---|
-| Banco ativo | `docker compose ps` | `commonroom-db` saudável (`healthy`) |
-| Migrations | `pnpm --filter api exec prisma migrate status` | Schema atualizado |
-| Saúde da API | `http://localhost:3000/api/health` | `{"status":"ok","service":"commonroom-api"}` |
-| Consulta de usuários | `http://localhost:3000/api/users` | Array JSON; `[]` se não houver registros |
+| Verificação          | Como testar                                    | Resultado esperado                           |
+| -------------------- | ---------------------------------------------- | -------------------------------------------- |
+| Banco ativo          | `docker compose ps`                            | `commonroom-db` saudável (`healthy`)         |
+| Migrations           | `pnpm --filter api exec prisma migrate status` | Schema atualizado                            |
+| Saúde da API         | `http://localhost:3000/api/health`             | `{"status":"ok","service":"commonroom-api"}` |
+| Consulta de usuários | `http://localhost:3000/api/users`              | Array JSON; `[]` se não houver registros     |
 
 No ambiente de referência, foi inserido manualmente um usuário chamado `usuario_teste` e a rota `/api/users` retornou esse registro. **Esse usuário é dado local de teste, não faz parte do repositório nem será criado automaticamente em outras máquinas.**
 

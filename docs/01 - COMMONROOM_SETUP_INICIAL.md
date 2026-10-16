@@ -36,18 +36,18 @@ A configuração foi feita em **Ubuntu via WSL**, em um computador Windows, usan
 
 ### 3.1 Ferramentas instaladas ou utilizadas
 
-| Ferramenta | Versão utilizada na configuração | Finalidade |
-|---|---|---|
-| WSL + Ubuntu | Não registrada | Ambiente Linux de desenvolvimento no Windows |
-| Git | Não registrada | Controle de versão e integração com GitHub |
-| Node.js | `v24.22.0` | Executar ferramentas JavaScript/TypeScript e o backend |
-| npm | `11.19.1` | Gerenciador que acompanha o Node.js; usado no ambiente de instalação |
-| nvm | Não registrada | Gerenciar versões do Node.js no Ubuntu |
-| pnpm | `10.34.7` | Instalar dependências e administrar o monorepo |
-| NestJS CLI | Instalado via `@latest` | Gerar a estrutura inicial do backend |
-| Vite | Versão exata não registrada | Servidor de desenvolvimento e build do frontend |
-| React | Versão exata não registrada | Biblioteca de interfaces do frontend |
-| TypeScript | Versão exata não registrada | Tipagem estática no frontend e backend |
+| Ferramenta   | Versão utilizada na configuração | Finalidade                                                           |
+| ------------ | -------------------------------- | -------------------------------------------------------------------- |
+| WSL + Ubuntu | Não registrada                   | Ambiente Linux de desenvolvimento no Windows                         |
+| Git          | Não registrada                   | Controle de versão e integração com GitHub                           |
+| Node.js      | `v24.22.0`                       | Executar ferramentas JavaScript/TypeScript e o backend               |
+| npm          | `11.19.1`                        | Gerenciador que acompanha o Node.js; usado no ambiente de instalação |
+| nvm          | Não registrada                   | Gerenciar versões do Node.js no Ubuntu                               |
+| pnpm         | `10.34.7`                        | Instalar dependências e administrar o monorepo                       |
+| NestJS CLI   | Instalado via `@latest`          | Gerar a estrutura inicial do backend                                 |
+| Vite         | Versão exata não registrada      | Servidor de desenvolvimento e build do frontend                      |
+| React        | Versão exata não registrada      | Biblioteca de interfaces do frontend                                 |
+| TypeScript   | Versão exata não registrada      | Tipagem estática no frontend e backend                               |
 
 > As versões exatas de React, NestJS, Vite e TypeScript devem ser consultadas nos `package.json` e no `pnpm-lock.yaml` do repositório. Não é seguro deduzi-las apenas dos comandos de criação.
 
@@ -118,8 +118,8 @@ Configuração de referência do workspace:
 
 ```yaml
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 ```
 
 ### 6.2 Criação do backend NestJS
@@ -178,7 +178,7 @@ O nome `transcendence` no `package.json` é apenas um identificador de pacote e 
 
 ### 6.5 Primeiro endpoint no backend
 
-Foi criada uma rota de verificação de funcionamento (*health check*). O controller implementado foi equivalente a:
+Foi criada uma rota de verificação de funcionamento (_health check_). O controller implementado foi equivalente a:
 
 ```ts
 import { Controller, Get } from '@nestjs/common';
@@ -306,7 +306,6 @@ Para apontar o clone local a esse endereço, foi orientado:
 git remote set-url origin https://github.com/raqueljacques/CommonRoom.git
 ```
 
-
 ## 7. Como executar o projeto em outra máquina
 
 ### Pré-requisitos
@@ -364,45 +363,45 @@ pnpm build
 
 ### Verificações rápidas
 
-| Verificação | Resultado esperado |
-|---|---|
-| `pnpm install` | Dependências instaladas sem erros |
-| `pnpm dev:api` | NestJS iniciado na porta 3000 |
-| `http://localhost:3000/api/health` | JSON com `status: "ok"` |
-| `pnpm dev:web` | Vite iniciado na porta 5173 |
-| `http://localhost:5173` | Página CommonRoom exibindo o status da API |
-| `pnpm build` | Compilação concluída sem erros |
+| Verificação                        | Resultado esperado                         |
+| ---------------------------------- | ------------------------------------------ |
+| `pnpm install`                     | Dependências instaladas sem erros          |
+| `pnpm dev:api`                     | NestJS iniciado na porta 3000              |
+| `http://localhost:3000/api/health` | JSON com `status: "ok"`                    |
+| `pnpm dev:web`                     | Vite iniciado na porta 5173                |
+| `http://localhost:5173`            | Página CommonRoom exibindo o status da API |
+| `pnpm build`                       | Compilação concluída sem erros             |
 
 ## 8. Responsabilidades de cada componente
 
-| Componente | Responsabilidade atual |
-|---|---|
-| React | Renderizar a interface e mostrar dados retornados pelo backend |
-| TypeScript | Adicionar tipos e melhorar a manutenção do código |
-| Vite | Servir o frontend durante o desenvolvimento, criar o build e fazer proxy local |
-| NestJS | Receber requisições HTTP e devolver respostas JSON |
-| pnpm | Instalar dependências, administrar workspaces e executar scripts |
-| Git/GitHub | Versionar, compartilhar e revisar mudanças de código |
-| Jest | Estrutura de testes escolhida no scaffold do NestJS; testes não foram detalhados nesta etapa |
+| Componente | Responsabilidade atual                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| React      | Renderizar a interface e mostrar dados retornados pelo backend                               |
+| TypeScript | Adicionar tipos e melhorar a manutenção do código                                            |
+| Vite       | Servir o frontend durante o desenvolvimento, criar o build e fazer proxy local               |
+| NestJS     | Receber requisições HTTP e devolver respostas JSON                                           |
+| pnpm       | Instalar dependências, administrar workspaces e executar scripts                             |
+| Git/GitHub | Versionar, compartilhar e revisar mudanças de código                                         |
+| Jest       | Estrutura de testes escolhida no scaffold do NestJS; testes não foram detalhados nesta etapa |
 
 ## 9. Estado atual versus próximos passos
 
-| Área | Estado |
-|---|---|
-| Estrutura monorepo | **Concluída** |
-| Backend NestJS | **Criado e executado** |
-| Frontend React/Vite | **Criado e executado** |
-| Endpoint `GET /api/health` | **Implementado e testado** |
-| Comunicação frontend/backend | **Implementada e testada** |
-| Scripts da raiz | **Configurados e utilizados** |
-| Build das aplicações | **Executado com sucesso** |
-| Commit inicial | **Criado** |
-| Docker e Docker Compose | **Não configurados** |
-| PostgreSQL | **Não configurado** |
-| Prisma e migrations | **Não configurados** |
+| Área                                     | Estado                            |
+| ---------------------------------------- | --------------------------------- |
+| Estrutura monorepo                       | **Concluída**                     |
+| Backend NestJS                           | **Criado e executado**            |
+| Frontend React/Vite                      | **Criado e executado**            |
+| Endpoint `GET /api/health`               | **Implementado e testado**        |
+| Comunicação frontend/backend             | **Implementada e testada**        |
+| Scripts da raiz                          | **Configurados e utilizados**     |
+| Build das aplicações                     | **Executado com sucesso**         |
+| Commit inicial                           | **Criado**                        |
+| Docker e Docker Compose                  | **Não configurados**              |
+| PostgreSQL                               | **Não configurado**               |
+| Prisma e migrations                      | **Não configurados**              |
 | Entidades de domínio e regras de negócio | **Não implementadas nesta etapa** |
-| Autenticação | **Não implementada** |
-| Deploy de produção | **Não configurado** |
+| Autenticação                             | **Não implementada**              |
+| Deploy de produção                       | **Não configurado**               |
 
 ## 10. Boas práticas para a equipe
 
