@@ -3,14 +3,14 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, homolog]
   pull_request:
-    branches: [main]
+    branches: [main, homolog]
 
 jobs:
   build-and-test:
     name: Build and Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
