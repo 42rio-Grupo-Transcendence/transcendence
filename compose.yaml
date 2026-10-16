@@ -25,27 +25,40 @@ services:
 
   api:
     container_name: commonroom-api
+
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+
     image: commonroom-api:dev
+
+    env_file:
+      - ./apps/api/.env
+
     environment:
       DATABASE_URL: postgresql://commonroom:${POSTGRES_PASSWORD}@db:5432/commonroom
+      FRONTEND_ORIGIN: http://localhost:8080
+
     depends_on:
       db:
         condition: service_healthy
+
     restart: unless-stopped
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+
     image: commonroom-web:dev
     container_name: commonroom-web
+
     ports:
       - '127.0.0.1:8080:80'
+
     depends_on:
       - api
+
     restart: unless-stopped
 
 volumes:
