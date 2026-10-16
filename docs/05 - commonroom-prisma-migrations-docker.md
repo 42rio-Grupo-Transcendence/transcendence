@@ -18,7 +18,7 @@ Antes desta melhoria, o NestJS iniciava diretamente. Em uma instalação nova, o
 
 ## 2. O que são migrations?
 
-Uma *migration* é uma alteração versionada na estrutura do banco de dados: por exemplo, criar tabelas, adicionar colunas ou índices. O Prisma mantém os arquivos SQL das migrations no repositório e registra no próprio banco quais já foram aplicadas, por meio da tabela `_prisma_migrations`.
+Uma _migration_ é uma alteração versionada na estrutura do banco de dados: por exemplo, criar tabelas, adicionar colunas ou índices. O Prisma mantém os arquivos SQL das migrations no repositório e registra no próprio banco quais já foram aplicadas, por meio da tabela `_prisma_migrations`.
 
 No estado validado deste projeto, encontramos:
 
@@ -33,11 +33,11 @@ A migration `20261015005604_init` é a migration inicial. Seu SQL é a fonte exa
 
 ### Comandos do Prisma e suas responsabilidades
 
-| Comando | Uso |
-| --- | --- |
-| `prisma migrate dev` | Fluxo de desenvolvimento: cria/aplica migrations ao alterar o schema. |
+| Comando                 | Uso                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `prisma migrate dev`    | Fluxo de desenvolvimento: cria/aplica migrations ao alterar o schema.            |
 | `prisma migrate deploy` | Aplica **migrations já existentes** em um banco-alvo; não cria novas migrations. |
-| `prisma generate` | Gera o Prisma Client utilizado pelo código NestJS. |
+| `prisma generate`       | Gera o Prisma Client utilizado pelo código NestJS.                               |
 
 **Importante:** `migrate deploy` não substitui `prisma generate`. No CommonRoom, o Client é gerado durante a construção da imagem e as migrations são aplicadas quando o container inicia.
 
@@ -156,7 +156,7 @@ curl http://localhost:8080/api/health
 Resposta esperada:
 
 ```json
-{"status":"ok","service":"commonroom-api"}
+{ "status": "ok", "service": "commonroom-api" }
 ```
 
 ## 8. Validação em um banco PostgreSQL vazio e isolado
@@ -284,22 +284,22 @@ Pressupondo Docker, Docker Compose e o repositório disponíveis:
 
 O PostgreSQL inicializa, o Compose aguarda o healthcheck, a API aplica as migrations pendentes e inicia o NestJS. O Nginx disponibiliza o frontend e encaminha `/api`.
 
-**Atenção:** o comando de inicialização prepara o schema, mas não insere dados de exemplo automaticamente; isso exigiria um processo de *seed* separado, se necessário no futuro.
+**Atenção:** o comando de inicialização prepara o schema, mas não insere dados de exemplo automaticamente; isso exigiria um processo de _seed_ separado, se necessário no futuro.
 
 ## 10. Problemas comuns e diagnóstico
 
-| Sintoma | O que verificar |
-| --- | --- |
-| `P1000` / erro de autenticação | Usuário, senha e host em `DATABASE_URL`; credenciais efetivas do banco. |
-| `P1001` / não conecta | PostgreSQL iniciado, rede Docker, hostname (`db` ou `commonroom-db-test`) e porta `5432`. |
-| Migration não encontrada | Se `apps/api/prisma/migrations` foi copiada para a imagem e se o caminho no `prisma.config.ts` está correto. |
-| API não inicia após migration | Consultar `docker compose logs api`; o operador `&&` impede a inicialização quando a migration falha. |
-| `localhost:3001` recusa conexão | Comportamento esperado: a porta da API não está publicada; acessar via `localhost:8080/api/...`. |
-| Banco novo sem dados | Migrations criam/alteram estrutura; não substituem seeds ou importação de dados. |
+| Sintoma                         | O que verificar                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `P1000` / erro de autenticação  | Usuário, senha e host em `DATABASE_URL`; credenciais efetivas do banco.                                      |
+| `P1001` / não conecta           | PostgreSQL iniciado, rede Docker, hostname (`db` ou `commonroom-db-test`) e porta `5432`.                    |
+| Migration não encontrada        | Se `apps/api/prisma/migrations` foi copiada para a imagem e se o caminho no `prisma.config.ts` está correto. |
+| API não inicia após migration   | Consultar `docker compose logs api`; o operador `&&` impede a inicialização quando a migration falha.        |
+| `localhost:3001` recusa conexão | Comportamento esperado: a porta da API não está publicada; acessar via `localhost:8080/api/...`.             |
+| Banco novo sem dados            | Migrations criam/alteram estrutura; não substituem seeds ou importação de dados.                             |
 
 ### Observação sobre senhas na URL
 
-O Compose monta a `DATABASE_URL` a partir de `POSTGRES_PASSWORD`. Senhas com caracteres especiais reservados em URLs (por exemplo, `@`, `/`, `#`) podem exigir *percent-encoding*. Para evitar erros no ambiente local, use uma senha compatível com esse formato ou ajuste a forma de configuração antes de um deploy real.
+O Compose monta a `DATABASE_URL` a partir de `POSTGRES_PASSWORD`. Senhas com caracteres especiais reservados em URLs (por exemplo, `@`, `/`, `#`) podem exigir _percent-encoding_. Para evitar erros no ambiente local, use uma senha compatível com esse formato ou ajuste a forma de configuração antes de um deploy real.
 
 ## 11. Limites da solução e próximos cuidados
 
