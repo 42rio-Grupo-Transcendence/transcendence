@@ -8,14 +8,14 @@ O projeto utiliza um monorepo com pnpm, com a API em `apps/api`, o frontend em `
 
 ## 2. Conceitos essenciais
 
-| Conceito | Papel no CommonRoom |
-|---|---|
-| Dockerfile | Receita que descreve como construir a imagem do backend. |
-| Imagem | Artefato imutável de execução, por exemplo `commonroom-api:dev`. |
-| Container | Instância de uma imagem em execução, por exemplo `commonroom-api`. |
-| Docker Compose | Declara e coordena os serviços `api` e `db`, suas redes, portas e variáveis. |
-| Volume | Armazena dados do PostgreSQL independentemente do ciclo de vida dos containers. |
-| Build | Constrói uma imagem; não atualiza automaticamente containers existentes. |
+| Conceito       | Papel no CommonRoom                                                             |
+| -------------- | ------------------------------------------------------------------------------- |
+| Dockerfile     | Receita que descreve como construir a imagem do backend.                        |
+| Imagem         | Artefato imutável de execução, por exemplo `commonroom-api:dev`.                |
+| Container      | Instância de uma imagem em execução, por exemplo `commonroom-api`.              |
+| Docker Compose | Declara e coordena os serviços `api` e `db`, suas redes, portas e variáveis.    |
+| Volume         | Armazena dados do PostgreSQL independentemente do ciclo de vida dos containers. |
+| Build          | Constrói uma imagem; não atualiza automaticamente containers existentes.        |
 
 ## 3. Arquitetura atual
 
@@ -111,7 +111,7 @@ api:
   image: commonroom-api:dev
   container_name: commonroom-api
   ports:
-    - "127.0.0.1:3001:3000"
+    - '127.0.0.1:3001:3000'
   env_file:
     - ./apps/api/.env
   environment:
@@ -187,15 +187,15 @@ Em uma implantação futura, a execução das migrations deve ser incorporada ao
 
 ## 8. Problemas encontrados e soluções
 
-| Sintoma | Causa | Solução adotada |
-|---|---|---|
-| `Missing required environment variable: DATABASE_URL` no `prisma generate` | O Prisma exige a variável ao carregar sua configuração no build. | URL fictícia somente no comando de geração. |
-| Aviso sobre `libssl/openssl` | Bibliotecas ausentes na imagem Debian Slim. | Instalar OpenSSL e certificados antes de gerar o Prisma Client. |
-| `P1000 Authentication failed` | Credenciais de conexão inválidas para o banco. | Usar as credenciais corretas e o host `db` dentro da rede Docker. |
-| `container name already in use` | Um container anterior ainda reservava o nome. | Inspecionar e remover apenas o container obsoleto. |
-| Erro YAML `mapping key image already defined` | `api` foi indentado dentro de `db`. | Alinhar `api` e `db` sob `services`. |
-| Aviso de volume pertencente a outro projeto | O Compose passou de `transcendence` para `commonroom`. | Recriar um volume com nome padronizado, conforme decisão de descartar os dados de teste. |
-| `port 3001 is already allocated` | Container anterior ocupava a porta. | Remover o container antigo antes de iniciar o novo projeto. |
+| Sintoma                                                                    | Causa                                                            | Solução adotada                                                                          |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Missing required environment variable: DATABASE_URL` no `prisma generate` | O Prisma exige a variável ao carregar sua configuração no build. | URL fictícia somente no comando de geração.                                              |
+| Aviso sobre `libssl/openssl`                                               | Bibliotecas ausentes na imagem Debian Slim.                      | Instalar OpenSSL e certificados antes de gerar o Prisma Client.                          |
+| `P1000 Authentication failed`                                              | Credenciais de conexão inválidas para o banco.                   | Usar as credenciais corretas e o host `db` dentro da rede Docker.                        |
+| `container name already in use`                                            | Um container anterior ainda reservava o nome.                    | Inspecionar e remover apenas o container obsoleto.                                       |
+| Erro YAML `mapping key image already defined`                              | `api` foi indentado dentro de `db`.                              | Alinhar `api` e `db` sob `services`.                                                     |
+| Aviso de volume pertencente a outro projeto                                | O Compose passou de `transcendence` para `commonroom`.           | Recriar um volume com nome padronizado, conforme decisão de descartar os dados de teste. |
+| `port 3001 is already allocated`                                           | Container anterior ocupava a porta.                              | Remover o container antigo antes de iniciar o novo projeto.                              |
 
 ## 9. Decisões e próximos passos
 
@@ -205,4 +205,4 @@ Em uma implantação futura, a execução das migrations deve ser incorporada ao
 
 ---
 
-*Documentação baseada nas configurações e nos testes realizados durante a implementação inicial. Conferir os arquivos versionados no repositório caso alguma configuração tenha sido alterada posteriormente.*
+_Documentação baseada nas configurações e nos testes realizados durante a implementação inicial. Conferir os arquivos versionados no repositório caso alguma configuração tenha sido alterada posteriormente._

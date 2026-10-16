@@ -217,11 +217,11 @@ PORTA_NO_COMPUTADOR:PORTA_DENTRO_DO_CONTAINER
 
 No CommonRoom:
 
-| Serviço | Mapeamento local | Interpretação |
-| --- | --- | --- |
-| `web` | `127.0.0.1:8080:80` | O computador recebe em 8080 e entrega ao Nginx na porta 80. |
-| `api` | `127.0.0.1:3001:3000` | O computador recebe em 3001 e entrega ao NestJS na porta 3000. |
-| `db` | `127.0.0.1:5432:5432` | O computador recebe em 5432 e entrega ao PostgreSQL na porta 5432. |
+| Serviço | Mapeamento local      | Interpretação                                                      |
+| ------- | --------------------- | ------------------------------------------------------------------ |
+| `web`   | `127.0.0.1:8080:80`   | O computador recebe em 8080 e entrega ao Nginx na porta 80.        |
+| `api`   | `127.0.0.1:3001:3000` | O computador recebe em 3001 e entrega ao NestJS na porta 3000.     |
+| `db`    | `127.0.0.1:5432:5432` | O computador recebe em 5432 e entrega ao PostgreSQL na porta 5432. |
 
 A porta **8080 não é obrigatória**: foi uma escolha para disponibilizar a aplicação no computador sem ocupar a porta 80 local. A porta **3001 continua funcionando** como acesso direto à API enquanto estiver publicada.
 
@@ -246,7 +246,7 @@ Ambas as URLs podem retornar o mesmo JSON, mas percorrem caminhos diferentes.
 Se a página é carregada de `http://localhost:8080` e o React faz:
 
 ```javascript
-fetch('/api/users')
+fetch('/api/users');
 ```
 
 então o navegador envia a requisição para **a mesma origem**: `http://localhost:8080`. O Nginx encaminha internamente ao NestJS.
@@ -260,17 +260,17 @@ O proxy reverso simplifica esse cenário para as chamadas relativas `/api/...`. 
 **Trecho adicionado dentro de `services:` no `compose.yaml`:**
 
 ```yaml
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-    image: commonroom-web:dev
-    container_name: commonroom-web
-    ports:
-      - "127.0.0.1:8080:80"
-    depends_on:
-      - api
-    restart: unless-stopped
+web:
+  build:
+    context: .
+    dockerfile: apps/web/Dockerfile
+  image: commonroom-web:dev
+  container_name: commonroom-web
+  ports:
+    - '127.0.0.1:8080:80'
+  depends_on:
+    - api
+  restart: unless-stopped
 ```
 
 O Compose agora coordena `web`, `api` e `db` na rede padrão do projeto (`commonroom_default`, na configuração atual).
@@ -338,15 +338,15 @@ Também é possível abrir `http://localhost:8080` no navegador.
 
 ## 11. Problemas comuns e diagnóstico
 
-| Sintoma | Possível causa | Como investigar |
-| --- | --- | --- |
-| O build do frontend falha | Erro de TypeScript, dependência ou lockfile | Verificar a saída de `docker build` e testar `pnpm --filter web build`. |
-| `localhost:8080` não abre | Container web parado ou porta ocupada | `docker compose ps` e `docker compose logs web`. |
-| Frontend abre, mas `/api/health` retorna 502 | Nginx não consegue alcançar a API | `docker compose ps`, `docker compose logs api` e conferir `proxy_pass http://api:3000`. |
-| `/api/health` retorna 404 | Prefixo/rota incorreta ou regra de proxy errada | Conferir o prefixo global `/api` do NestJS e a configuração do Nginx. |
-| Página interna do React falha ao atualizar | Fallback de SPA ausente | Conferir `try_files $uri $uri/ /index.html`. |
-| Alteração no `nginx.conf` não aparece | Imagem/container antigo ainda em uso | Executar `docker compose up -d --build web`. |
-| React tenta chamar `localhost:3001` | URL absoluta usada no frontend | Preferir `fetch('/api/...')` para usar o proxy na mesma origem. |
+| Sintoma                                      | Possível causa                                  | Como investigar                                                                         |
+| -------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| O build do frontend falha                    | Erro de TypeScript, dependência ou lockfile     | Verificar a saída de `docker build` e testar `pnpm --filter web build`.                 |
+| `localhost:8080` não abre                    | Container web parado ou porta ocupada           | `docker compose ps` e `docker compose logs web`.                                        |
+| Frontend abre, mas `/api/health` retorna 502 | Nginx não consegue alcançar a API               | `docker compose ps`, `docker compose logs api` e conferir `proxy_pass http://api:3000`. |
+| `/api/health` retorna 404                    | Prefixo/rota incorreta ou regra de proxy errada | Conferir o prefixo global `/api` do NestJS e a configuração do Nginx.                   |
+| Página interna do React falha ao atualizar   | Fallback de SPA ausente                         | Conferir `try_files $uri $uri/ /index.html`.                                            |
+| Alteração no `nginx.conf` não aparece        | Imagem/container antigo ainda em uso            | Executar `docker compose up -d --build web`.                                            |
+| React tenta chamar `localhost:3001`          | URL absoluta usada no frontend                  | Preferir `fetch('/api/...')` para usar o proxy na mesma origem.                         |
 
 Comandos úteis:
 
@@ -381,16 +381,16 @@ Não é necessário introduzir microserviços, Kubernetes ou ferramentas adicion
 
 ## 13. Resumo conceitual
 
-| Tecnologia/conceito | Responsabilidade no CommonRoom |
-| --- | --- |
-| React | Interface executada no navegador. |
-| Vite (`dev`) | Servidor de desenvolvimento e atualização rápida. |
-| Vite (`build`) | Geração dos arquivos estáticos otimizados. |
-| Docker multi-stage | Separação entre ambiente de compilação e imagem final. |
-| Nginx | Entrega do frontend e proxy reverso. |
-| Proxy reverso | Encaminhamento de `/api/...` ao NestJS. |
-| NestJS | Rotas, regras de negócio e acesso à camada de dados. |
-| Docker Compose | Inicialização e rede entre `web`, `api` e `db`. |
+| Tecnologia/conceito | Responsabilidade no CommonRoom                         |
+| ------------------- | ------------------------------------------------------ |
+| React               | Interface executada no navegador.                      |
+| Vite (`dev`)        | Servidor de desenvolvimento e atualização rápida.      |
+| Vite (`build`)      | Geração dos arquivos estáticos otimizados.             |
+| Docker multi-stage  | Separação entre ambiente de compilação e imagem final. |
+| Nginx               | Entrega do frontend e proxy reverso.                   |
+| Proxy reverso       | Encaminhamento de `/api/...` ao NestJS.                |
+| NestJS              | Rotas, regras de negócio e acesso à camada de dados.   |
+| Docker Compose      | Inicialização e rede entre `web`, `api` e `db`.        |
 
 **Ideia principal:** não trocamos o NestJS pelo Nginx. Adicionamos um servidor web para entregar o frontend compilado e organizar a entrada das chamadas HTTP, mantendo cada serviço com uma responsabilidade clara.
 

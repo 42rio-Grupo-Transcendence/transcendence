@@ -151,7 +151,7 @@ curl http://localhost:8080/api/health
 Resposta esperada:
 
 ```json
-{"status":"ok","service":"commonroom-api"}
+{ "status": "ok", "service": "commonroom-api" }
 ```
 
 Outro endpoint disponível:
@@ -166,19 +166,19 @@ curl http://localhost:8080/api/users
 
 Execute os comandos na raiz do projeto:
 
-| Objetivo | Comando |
-| --- | --- |
-| Iniciar os serviços | `docker compose up -d` |
-| Reconstruir imagens e iniciar | `docker compose up -d --build` |
-| Ver estado dos serviços | `docker compose ps` |
-| Acompanhar logs | `docker compose logs -f` |
-| Ver logs da API | `docker compose logs --tail=100 api` |
-| Ver logs do frontend | `docker compose logs --tail=100 web` |
-| Ver logs do PostgreSQL | `docker compose logs --tail=100 db` |
-| Validar a configuração | `docker compose config --quiet` |
-| Parar os serviços | `docker compose stop` |
-| Iniciar serviços parados | `docker compose start` |
-| Parar e remover containers/rede | `docker compose down` |
+| Objetivo                        | Comando                              |
+| ------------------------------- | ------------------------------------ |
+| Iniciar os serviços             | `docker compose up -d`               |
+| Reconstruir imagens e iniciar   | `docker compose up -d --build`       |
+| Ver estado dos serviços         | `docker compose ps`                  |
+| Acompanhar logs                 | `docker compose logs -f`             |
+| Ver logs da API                 | `docker compose logs --tail=100 api` |
+| Ver logs do frontend            | `docker compose logs --tail=100 web` |
+| Ver logs do PostgreSQL          | `docker compose logs --tail=100 db`  |
+| Validar a configuração          | `docker compose config --quiet`      |
+| Parar os serviços               | `docker compose stop`                |
+| Iniciar serviços parados        | `docker compose start`               |
+| Parar e remover containers/rede | `docker compose down`                |
 
 **Atenção:** **não use `docker compose down -v`** como comando rotineiro. A opção `-v` remove volumes gerenciados pelo Compose e pode **apagar permanentemente os dados do PostgreSQL**. O volume do projeto chama-se `commonroom_postgres_data`.
 
@@ -276,13 +276,13 @@ A API local utiliza a porta **3000**. O Vite informa no terminal o endereço do 
 
 ### Scripts do monorepo
 
-| Comando | O que faz |
-| --- | --- |
-| `pnpm dev:api` | Inicia NestJS em modo de desenvolvimento |
-| `pnpm dev:web` | Inicia Vite em modo de desenvolvimento |
-| `pnpm build` | Compila os pacotes que possuem script de build |
-| `pnpm test` | Executa os testes disponíveis |
-| `pnpm lint` | Executa os linters disponíveis |
+| Comando        | O que faz                                      |
+| -------------- | ---------------------------------------------- |
+| `pnpm dev:api` | Inicia NestJS em modo de desenvolvimento       |
+| `pnpm dev:web` | Inicia Vite em modo de desenvolvimento         |
+| `pnpm build`   | Compila os pacotes que possuem script de build |
+| `pnpm test`    | Executa os testes disponíveis                  |
+| `pnpm lint`    | Executa os linters disponíveis                 |
 
 ## 7. Solução de problemas
 
