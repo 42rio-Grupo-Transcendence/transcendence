@@ -1,9 +1,5 @@
 # CommonRoom
 
-CommonRoom é uma aplicação web full stack desenvolvida como projeto acadêmico. O repositório é organizado como um **monorepo pnpm**, com frontend em **React + Vite + TypeScript**, backend em **NestJS + Prisma** e banco de dados **PostgreSQL**.
-
-Este README explica como preparar o ambiente, iniciar a aplicação e trabalhar no projeto. Para a primeira execução, **recomendamos Docker Compose**: ele inicia o banco, a API e o frontend sem exigir a instalação local de Node.js ou pnpm.
-
 ## 1. Visão geral da arquitetura
 
 ```text
@@ -44,6 +40,8 @@ O Nginx serve o frontend compilado e encaminha requisições `/api` para o NestJ
 └── pnpm-workspace.yaml
 ```
 
+---
+
 ## 2. Pré-requisitos
 
 ### Para executar com Docker (recomendado)
@@ -73,6 +71,8 @@ node --version
 corepack enable
 pnpm --version
 ```
+
+---
 
 ## 3. Instalação e primeira execução com Docker Compose
 
@@ -162,12 +162,45 @@ curl http://localhost:8080/api/users
 
 > A API não está publicada diretamente em `localhost:3001`. Esse comportamento é intencional: no Compose, o Nginx é o ponto de entrada HTTP.
 
-## 4. Comandos úteis do Docker Compose
+---
+
+## 4. Conexão com o Banco de Dados (DBeaver / Clientes SQL)
+
+Para se conectar diretamente ao banco PostgreSQL através de ferramentas de gerenciamento de banco de dados como **DBeaver**, **TablePlus** ou **Postico**:
+
+### Dados de Conexão
+
+| Campo               | Valor                                                             |
+| :------------------ | :---------------------------------------------------------------- |
+| **Driver / Tipo**   | PostgreSQL                                                        |
+| **Host / Hostname** | `localhost` (ou `127.0.0.1`)                                      |
+| **Porta**           | `5432`                                                            |
+| **Database Name**   | `commonroom`                                                      |
+| **Username**        | `commonroom`                                                      |
+| **Password**        | A senha configurada na variável `POSTGRES_PASSWORD` do seu `.env` |
+
+### Alterando a Porta do Banco (se a porta 5432 estiver ocupada)
+
+Caso o seu computador já possua outra instância do PostgreSQL ou serviço utilizando a porta `5432`, você pode alterar a porta exposta localmente editando a seção `ports` do serviço `db` no arquivo `compose.yaml`:
+
+```yaml
+services:
+  db:
+    # ...
+    ports:
+      - '127.0.0.1:5433:5432' # Altera a porta exposta no host de 5432 para 5433
+```
+
+> **Nota:** Ao alterar para `5433` (ou outra porta), lembre-se de usar a nova porta ao conectar no DBeaver (`Porta: 5433`) e de atualizar a `DATABASE_URL` no arquivo `apps/api/.env` se for rodar o backend fora do Docker.
+
+---
+
+## 5. Comandos úteis do Docker Compose
 
 Execute os comandos na raiz do projeto:
 
 | Objetivo                        | Comando                              |
-| ------------------------------- | ------------------------------------ |
+| :------------------------------ | :----------------------------------- |
 | Iniciar os serviços             | `docker compose up -d`               |
 | Reconstruir imagens e iniciar   | `docker compose up -d --build`       |
 | Ver estado dos serviços         | `docker compose ps`                  |
@@ -182,7 +215,9 @@ Execute os comandos na raiz do projeto:
 
 **Atenção:** **não use `docker compose down -v`** como comando rotineiro. A opção `-v` remove volumes gerenciados pelo Compose e pode **apagar permanentemente os dados do PostgreSQL**. O volume do projeto chama-se `commonroom_postgres_data`.
 
-## 5. Banco de dados e migrations do Prisma
+---
+
+## 6. Banco de dados e migrations do Prisma
 
 O PostgreSQL é executado no serviço `db` e seus dados persistem no volume Docker `commonroom_postgres_data`.
 
@@ -194,7 +229,7 @@ pnpm exec prisma migrate deploy && exec node dist/main.js
 
 Assim, o Prisma aplica as migrations existentes **antes** de iniciar o NestJS. Se a aplicação já estiver atualizada, nenhuma migration nova será aplicada. **Não é necessário executar migrations manualmente na primeira inicialização via Compose.**
 
-Para consultar as tabelas do banco:
+Para consultar as tabelas do banco via terminal:
 
 ```bash
 docker compose exec db psql -U commonroom -d commonroom -c '\dt'
@@ -202,7 +237,9 @@ docker compose exec db psql -U commonroom -d commonroom -c '\dt'
 
 > **Importante:** o valor de `POSTGRES_PASSWORD` é usado pelo PostgreSQL na **primeira inicialização** do volume. Alterar a variável posteriormente não troca automaticamente a senha de um banco já existente. Não remova o volume para “corrigir” uma senha sem antes avaliar os dados armazenados.
 
-## 6. Desenvolvimento local com pnpm
+---
+
+## 7. Desenvolvimento local com pnpm
 
 O Docker Compose é a forma mais simples de executar a aplicação integrada. Para desenvolver com atualização automática do código, você também pode executar React e NestJS diretamente no computador.
 
@@ -277,14 +314,16 @@ A API local utiliza a porta **3000**. O Vite informa no terminal o endereço do 
 ### Scripts do monorepo
 
 | Comando        | O que faz                                      |
-| -------------- | ---------------------------------------------- |
+| :------------- | :--------------------------------------------- |
 | `pnpm dev:api` | Inicia NestJS em modo de desenvolvimento       |
 | `pnpm dev:web` | Inicia Vite em modo de desenvolvimento         |
 | `pnpm build`   | Compila os pacotes que possuem script de build |
 | `pnpm test`    | Executa os testes disponíveis                  |
 | `pnpm lint`    | Executa os linters disponíveis                 |
 
-## 7. Solução de problemas
+---
+
+## 8. Solução de problemas
 
 ### `docker compose` reclama de `POSTGRES_PASSWORD`
 
@@ -298,7 +337,7 @@ Evite compartilhar a saída completa de `docker compose config`, pois ela pode r
 
 ### Porta 8080 ou 5432 já está em uso
 
-Verifique se outro processo ou container ocupa a porta. Você pode parar o serviço conflitante ou alterar o mapeamento no `compose.yaml`, entendendo o impacto no acesso local.
+Verifique se outro processo ou container ocupa a porta. Se for a porta `5432`, você pode alterar o mapeamento no `compose.yaml` (ex: `'127.0.0.1:5433:5432'`) ou parar o serviço local que está utilizando a porta.
 
 ### API não inicia
 
@@ -326,21 +365,4 @@ Isso é **esperado** na configuração atual. A porta da API não é publicada n
 
 A senha do PostgreSQL persistente não muda automaticamente quando você altera o `.env`. Preserve os dados e ajuste as credenciais de forma consistente antes de reiniciar a aplicação. Não remova o volume como primeira tentativa.
 
-## 8. Boas práticas para a equipe
-
-- Faça commits dos arquivos `.env.example`, **nunca** dos `.env` reais.
-- Versione novas migrations geradas pelo Prisma em `apps/api/prisma/migrations`.
-- Use `prisma migrate dev` ao **desenvolver mudanças no esquema** e `prisma migrate deploy` para **aplicar migrations existentes** em ambientes integrados.
-- Rode `pnpm build`, `pnpm test` e `pnpm lint` antes de abrir um pull request, conforme a necessidade da alteração.
-- Não compartilhe senhas, tokens ou a saída completa de comandos que exibam variáveis sensíveis.
-- Evite apagar volumes Docker; o banco do projeto pode conter dados importantes.
-
-## 9. Documentação complementar
-
-Documentos técnicos mais detalhados podem ser mantidos em `docs/infraestrutura/`, por exemplo:
-
-- `docker.md`: fundamentos e configuração geral do Docker.
-- `docker-frontend-nginx.md`: build do React, Nginx, portas e proxy reverso.
-- `docker-prisma-migrations.md`: migrations automáticas e teste com banco temporário.
-
-Esses documentos complementam o README, que deve permanecer como o **ponto de entrada para novos integrantes**.
+---
