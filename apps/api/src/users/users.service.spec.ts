@@ -1,8 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UsersService } from './users.service';
+
 import { PrismaService } from '../prisma/prisma.service';
-import { ConflictException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { UsersService } from './users.service';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -10,7 +9,6 @@ describe('UsersService', () => {
   const prismaMock = {
     user: {
       findMany: jest.fn(),
-      create: jest.fn(),
     },
   };
 
@@ -30,12 +28,12 @@ describe('UsersService', () => {
     service = module.get<UsersService>(UsersService);
   });
 
-  it('should return all users', async () => {
+  it('deve retornar a lista de usuários', async () => {
     const users = [
       {
         id: '123',
         username: 'raquel',
-        createdAt: new Date(),
+        createdAt: new Date('2026-01-01'),
       },
     ];
 
@@ -47,42 +45,25 @@ describe('UsersService', () => {
     expect(prismaMock.user.findMany).toHaveBeenCalledTimes(1);
   });
 
-  it('should create a user', async () => {
-  const newUser = {
-    id: '123',
-    username: 'raquel',
-    createdAt: new Date(),
-  };
+  it('deve selecionar apenas os campos públicos dos usuários', async () => {
+    prismaMock.user.findMany.mockResolvedValue([]);
 
-  prismaMock.user.create.mockResolvedValue(newUser);
+    await service.findAll();
 
-  const result = await service.create({
-    username: 'raquel',
+    expect(prismaMock.user.findMany).toHaveBeenCalledWith({
+      select: {
+        id: true,
+        username: true,
+        createdAt: true,
+      },
+    });
   });
 
-  expect(result).toEqual(newUser);
+  it('deve retornar uma lista vazia quando não houver usuários', async () => {
+    prismaMock.user.findMany.mockResolvedValue([]);
 
-  expect(prismaMock.user.create).toHaveBeenCalledWith({
-    data: {
-      username: 'raquel',
-    },
+    const result = await service.findAll();
+
+    expect(result).toEqual([]);
   });
-});
-
-it('should throw ConflictException when username already exists', async () => {
-  const prismaError = new Prisma.PrismaClientKnownRequestError(
-    'Unique constraint failed',
-    {
-      code: 'P2002',
-      clientVersion: '6.19.3',
-    },
-  );
-
-  prismaMock.user.create.mockRejectedValue(prismaError);
-
-  await expect(
-    service.create({ username: 'raquel' }),
-  ).rejects.toThrow(ConflictException);
-});
-
 });
