@@ -127,6 +127,13 @@ pnpm --filter api exec prisma migrate dev --name descricao   # só em dev, cria 
 
 No container da API, o start já executa `prisma migrate deploy` (ver `05 - PRISMA_MIGRATIONS.md`).
 
+### Seeds
+
+| username | email | password (plaintext só no seed) |
+|----------|-------|----------------------------------|
+| `admin` | `admin@commonroom.local` | `AdminPass123!` |
+| `demo` | `demo@commonroom.local` | `DemoPass1234!` |
+
 ---
 
 ## 7. Operação
@@ -163,3 +170,5 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 | --- | --- |
 | (versão anterior) | Compose com `image: postgres:17` e porta `5432` no host |
 | 22/11/2026 | Reescrito para Postgres Alpine em `infra/postgres`, hostname `postgres`, sem porta pública padrão |
+
+

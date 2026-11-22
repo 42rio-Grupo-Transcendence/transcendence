@@ -14,7 +14,7 @@ endif
 
 .PHONY: all up down start stop restart build rebuild clean fclean re ps logs check \
 	check-compose check-env check-no-latest check-dockerfiles check-image-tags \
-	test test-postgres test-api test-nginx
+	test test-postgres test-api test-nginx seed
 
 all: up
 
@@ -104,3 +104,9 @@ check-compose:
 
 check-env:
 	@test -f $(ENV_FILE) || (echo "Missing $(ENV_FILE). Copy infra/.env.example to infra/.env and fill the values." && exit 1)
+
+seed: check-compose
+	@echo "==> Seeding database..."
+	@$(COMPOSE_RUN) exec -T api \
+		pnpm --dir /app/apps/api exec prisma db seed
+	@echo "Seed: OK"
