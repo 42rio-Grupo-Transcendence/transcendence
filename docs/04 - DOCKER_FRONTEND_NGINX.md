@@ -1,141 +1,67 @@
-# Dockerização do Frontend — React, Vite e Nginx
+# CommonRoom — Frontend no Nginx (serviço público)
 
-**Projeto:** CommonRoom  
-**Local no repositório:** `docs/infraestrutura/docker-frontend-nginx.md`  
-**Objetivo:** Registrar a arquitetura de containerização do frontend, explicando as decisões técnicas e padrões adotados para guiar a manutenção, facilitar _onboarding_ e servir de apoio para apresentações acadêmicas.
-
-> ℹ️ **Nota de versão:** Este documento descreve a configuração implementada no CommonRoom durante a etapa de containerização do frontend. Caso a infraestrutura evolua, atualize este registro paralelamente às alterações do código.
+**Última atualização:** 22/11/2026  
+**Objetivo:** Documentar o serviço `nginx` como ponto único de entrada HTTP: estáticos React + proxy `/api`.  
+**Arquivos:** `infra/nginx/Dockerfile`, `infra/nginx/conf/nginx.conf`  
+**Operação:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)
 
 ---
 
-## 1. Contexto e Objetivos Arquiteturais
+## 1. Papel na arquitetura
 
-O **CommonRoom** adota uma arquitetura em **monorepo** gerenciada com **pnpm**, composta por:
-
-- **Frontend (`web`):** React 19, TypeScript, Vite 8;
-- **Backend (`api`):** NestJS, Prisma ORM;
-- **Banco de dados (`db`):** PostgreSQL.
-
-```
-                  ┌────────────────────────────────────────────────────────┐
-                  │                 Rede Docker (compose)                  │
-                  │                                                        │
-┌───────────┐     │  ┌──────────────┐     /api/    ┌──────────────┐        │
-│ Navegador │ ──8080──► Nginx (web) │ ────────────►│ NestJS (api) │        │
-└───────────┘     │  └──────┬───────┘              └──────┬───────┘        │
-                  │         │                             │                │
-                  │   Servir estáticos               Prisma ORM            │
-                  │   (dist/ React)                       │                │
-                  │                                       ▼                │
-                  │                                ┌──────────────┐        │
-                  │                                │  PostgreSQL  │        │
-                  │                                └──────────────┘        │
-                  └────────────────────────────────────────────────────────┘
+```text
+Browser ──8080──► nginx
+                    ├─ /        → /usr/share/nginx/html (dist do Vite)
+                    └─ /api/*   → http://api:3000  (NestJS)
 ```
 
-A containerização da camada web tem dois objetivos principais:
+O código-fonte do frontend continua em `apps/web`. O **serviço Docker** chama-se `nginx` (não `web`). Não há Dockerfile em `apps/web`.
 
-1. **Compilar a Single Page Application (SPA):** Gerar os ativos estáticos otimizados para produção via _multi-stage build_.
-2. **Servir via HTTP + Proxy Reverso:** Entregar os ativos estáticos e encaminhar as chamadas `/api/...` diretamente para o container do backend sem expor a API a problemas de CORS em chamadas relativas.
+Objetivos:
 
----
-
-## 2. Ambiente de Desenvolvimento vs. Execução em Produção
-
-É fundamental distinguir os dois modos de execução da aplicação frontend:
-
-### 2.1 Ambiente de Desenvolvimento (Vite Dev Server)
-
-- **Comando:** `pnpm --filter web dev`
-- **Comportamento:** Inicia o servidor HTTP de desenvolvimento do Vite (com _Hot Module Replacement_ / HMR).
-- **Proxy de API:** O próprio Vite redireciona requisições locais para o backend através de sua opção `server.proxy`.
-
-### 2.2 Build de Produção (Artefato Estático)
-
-- **Script (`apps/web/package.json`):**
-  ```json
-  {
-    "scripts": {
-      "dev": "vite",
-      "build": "tsc -b && vite build",
-      "preview": "vite preview"
-    }
-  }
-  ```
-- **Fluxo de compilação (`pnpm --filter web build`):**
-  1. `tsc -b`: Validação e checagem de tipos com o compilador TypeScript.
-  2. `vite build`: Minificação, _tree-shaking_ e empacotamento em `apps/web/dist/`.
-- **Resultado:** A pasta `dist/` contém apenas arquivos estáticos (`index.html`, JavaScript minificado, CSS, assets). **O processo de build não deixa nenhum servidor ativo.** Por isso, é necessário um servidor Web como o Nginx para servir esses arquivos ao cliente.
+1. Compilar a SPA (`tsc -b && vite build`).
+2. Servir `dist/` sem Node em runtime.
+3. Encaminhar `/api` para o container `api` (mesma origem no browser → sem CORS no fluxo Compose).
 
 ---
 
-## 3. O Papel do Nginx
+## 2. Dev local vs imagem Nginx
 
-O **Nginx** é adotado na imagem final por ser leve, performático e confiável para atuar simultaneamente em duas frentes:
+| Modo | Como | Entrada |
+| --- | --- | --- |
+| Desenvolvimento | `pnpm dev:web` (+ API local ou Compose parcial) | Vite em `5173`, proxy do Vite |
+| Integrado / demo | `make up` | Nginx em `8080` |
 
-1. **Servidor Web Estático:** Disponibiliza os ativos estáticos gerados na etapa de build do Vite.
-2. **Proxy Reverso:** Intercepta rotas iniciadas em `/api/` e as redireciona internamente para o serviço NestJS (`api:3000`).
-
-> 💡 **Por que Nginx?** Embora soluções como Caddy ou Apache pudessem ser utilizadas, o Nginx oferece uma pegada de memória extremamente reduzida em sua versão Alpine, atende com alta performance de concorrência e simplifica a unificação de origens HTTP.
+Script de build em `apps/web/package.json`: `"build": "tsc -b && vite build"`.
 
 ---
 
-## 4. Multi-Stage Dockerfile
+## 3. Dockerfile — `infra/nginx/Dockerfile`
 
-**Arquivo:** `apps/web/Dockerfile`
+Multi-stage estilo Inception:
 
-Utilizamos **Multi-Stage Build** para garantir que ferramentas pesadas como Node.js, pnpm e dependências de compilação não fiquem presentes na imagem final.
+### Stage `build` (Node 24)
 
-```dockerfile
-# -----------------------------------------------------------------------------
-# Estágio 1: Compilação da aplicação (Build)
-# -----------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS build
+- Context: raiz do monorepo
+- Instala deps com lockfile
+- Copia `apps/web` e roda `pnpm --filter web build`
 
-WORKDIR /app
-RUN corepack enable
+### Stage final (Alpine 3.20)
 
-# Copia os manifestos do workspace pnpm para otimização de cache de camadas
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/api/package.json ./apps/api/
-COPY apps/web/package.json ./apps/web/
+- `apk add nginx`
+- Copia `infra/nginx/conf/nginx.conf` → `/etc/nginx/http.d/default.conf`
+- Copia `dist/` → `/usr/share/nginx/html`
+- `CMD ["nginx", "-g", "daemon off;"]`
 
-RUN pnpm install --frozen-lockfile
-
-# Copia os fontes do frontend e gera o build de produção
-COPY apps/web ./apps/web
-RUN pnpm --filter web build
-
-# -----------------------------------------------------------------------------
-# Estágio 2: Imagem final para execução (Runtime)
-# -----------------------------------------------------------------------------
-FROM nginx:alpine
-
-# Configuração customizada do Nginx
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
-
-# Transfere apenas o resultado compilado da etapa anterior
-COPY --from=build /app/apps/web/dist /usr/share/nginx/html
-
-EXPOSE 80
+```bash
+docker build -t commonroom-nginx:dev -f infra/nginx/Dockerfile .
 ```
 
-### Análise dos Estágios:
-
-- **Estágio 1 (`build`):**
-  - Habilita o `corepack` para sincronizar a versão do `pnpm`.
-  - Utiliza `pnpm install --frozen-lockfile` para garantir reprodutibilidade estrita.
-  - Otimiza o cache do Docker copiando primeiro os arquivos de manifesto (`package.json`, `pnpm-lock.yaml`).
-- **Estágio 2 (`runtime`):**
-  - Baseado em `nginx:alpine` (tamanho inferior a 30 MB).
-  - Descarta o ambiente Node.js, código-fonte e pasta `node_modules`.
-  - `EXPOSE 80`: Informa a porta interna que o serviço escuta dentro da rede do container.
+> **`.dockerignore`:** não ignore `apps/web` (exceto `node_modules`/`dist` via padrões gerais). Se o context omitir `tsconfig.json` / `src`, o build quebra com `TS5083`.
 
 ---
 
-## 5. Configuração do Nginx (`nginx.conf`)
-
-**Arquivo:** `apps/web/nginx.conf`
+## 4. Configuração — `infra/nginx/conf/nginx.conf`
 
 ```nginx
 server {
@@ -145,147 +71,76 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # Encaminhamento de chamadas da API (Proxy Reverso)
     location /api/ {
         proxy_pass http://api:3000;
-
+        proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Tratamento de rotas de Client-Side Routing (SPA)
     location / {
         try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-### Principais Diretivas Explicadas:
+| Diretiva | Função |
+| --- | --- |
+| `try_files ... /index.html` | SPA: deep links não viram 404 no refresh |
+| `proxy_pass http://api:3000` | DNS Compose resolve o serviço `api` |
+| Sem `/` no fim do `proxy_pass` | Preserva o path `/api/...` para o Nest (`setGlobalPrefix('api')`) |
 
-- `try_files $uri $uri/ /index.html`: Garante o funcionamento de **Client-Side Routing** (ex: React Router). Caso o usuário acesse `/dashboard` diretamente pelo navegador, o Nginx redireciona a requisição para `index.html`, permitindo ao React controlar a rota.
-- `proxy_pass http://api:3000;`: Repassa as requisições `/api/` para o container do backend.
-  - **Atenção à sintaxe:** Ao omitir a barra no final (`http://api:3000`), a URI original é preservada. A rota `/api/users` chega exatamente como `/api/users` no NestJS.
-- **Resolução DNS Docker:** O host `api` é resolvido automaticamente pelo DNS interno do Docker Compose para o IP do container da API.
-
----
-
-## 6. Mapeamento de Portas e Redes no Compose
-
-**Trecho do arquivo `compose.yaml`:**
-
-```yaml
-services:
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-    image: commonroom-web:dev
-    container_name: commonroom-web
-    ports:
-      - '127.0.0.1:8080:80'
-    depends_on:
-      - api
-    restart: unless-stopped
-```
-
-### Visão Geral de Portas e Comunicação:
-
-| Serviço | Mapeamento (`Host:Container`) | Descrição e Acesso                                                |
-| :------ | :---------------------------- | :---------------------------------------------------------------- |
-| `web`   | `127.0.0.1:8080:80`           | Interface React + Proxy Nginx (`http://localhost:8080`)           |
-| `api`   | `127.0.0.1:3001:3000`         | Endpoints NestJS (`http://localhost:3001` - Acesso direto de dev) |
-| `db`    | `127.0.0.1:5432:5432`         | Banco PostgreSQL (`localhost:5432`)                               |
-
-> ⚠️ **`localhost` dentro do container:** No container `web`, `localhost` refere-se a ele próprio. A comunicação com o NestJS deve ser feita obrigatoriamente através do nome do serviço no Compose (`http://api:3000`).
+**`docker run` isolado do Nginx:** com hostname `api` fixo na conf, o Nginx pode falhar no start (`host not found in upstream`) se o serviço `api` não existir na rede. No Compose isso não ocorre. Teste canônico: `make up` / `make test-nginx`.
 
 ---
 
-## 7. Eliminação de Problemas com CORS via Same-Origin Policy
+## 5. Compose
 
-Quando o frontend em React efetua chamadas à API utilizando caminhos relativos:
+Serviço `nginx` em `infra/docker-compose.yaml`:
 
-```javascript
-// A requisição vai automaticamente para http://localhost:8080/api/users
-const response = await fetch('/api/users');
-```
+- build `infra/nginx/Dockerfile`
+- `ports: ['127.0.0.1:8080:80']`
+- `depends_on: [api]`
+- rede `commonroom`
 
-Como o navegador acessa o site via `http://localhost:8080` e a requisição vai para `http://localhost:8080/api/...`, para o navegador **ambos estão sob a mesma origem** (protocolo, domínio e porta idênticos).
-
-Isso elimina restrições de CORS em requisições feitas a partir do navegador, dispensando permissões adicionais de origens cruzadas no NestJS para este fluxo.
+API e Postgres **não** publicam porta no host neste desenho.
 
 ---
 
-## 8. Guia de Operação e Validação
+## 6. Same-origin e CORS
 
-Execute todos os comandos a partir da **raiz do repositório**.
+Com o browser em `http://localhost:8080` e `fetch('/api/...')`, a origem é a mesma. O Nest ainda usa `FRONTEND_ORIGIN` (em `infra/.env`, tipicamente `http://localhost:8080`) para cookies / `OriginGuard` no fluxo autenticado.
 
-### 8.1 Construir a imagem individualmente
+---
 
-```bash
-docker build -f apps/web/Dockerfile -t commonroom-web:dev .
-```
-
-### 8.2 Validar a sintaxe do Docker Compose
+## 7. Validação
 
 ```bash
-docker compose config --quiet
-```
-
-### 8.3 Iniciar os containers em segundo plano
-
-```bash
-docker compose up -d --build
-```
-
-### 8.4 Validar o status dos serviços
-
-```bash
-docker compose ps
-```
-
-### 8.5 Testar endpoints e proxy via terminal
-
-```bash
-# 1. Validar disponibilidade do Nginx (Frontend)
+make up
+make test-nginx
 curl -I http://localhost:8080
-
-# 2. Validar rota de health-check via Proxy Reverso (Nginx -> NestJS)
-curl http://localhost:8080/api/health
-
-# 3. Comparar com acesso direto à API
-curl http://localhost:3001/api/health
-```
-
-**Resposta esperada (`/api/health`):**
-
-```json
-{
-  "status": "ok",
-  "service": "commonroom-api"
-}
+curl -s http://localhost:8080/api/health
 ```
 
 ---
 
-## 9. Tabela de Diagnóstico e Resolução de Problemas
+## 8. Troubleshooting
 
-| Sintoma                                      | Causa Provável                                                | Solução / Comando                                                        |
-| :------------------------------------------- | :------------------------------------------------------------ | :----------------------------------------------------------------------- |
-| **Build falha na etapa `build`**             | Erro de tipagem TypeScript ou divergência em `pnpm-lock.yaml` | Rode `pnpm --filter web build` localmente para ver o log do compilador.  |
-| **`http://localhost:8080` inacessível**      | Container `web` inativo ou porta 8080 em uso na máquina       | Execute `docker compose ps` e `docker compose logs web`.                 |
-| **Erro `502 Bad Gateway` em `/api/*`**       | Nginx não consegue conectar no container `api:3000`           | Verifique se o container `api` está rodando (`docker compose logs api`). |
-| **Erro `404 Not Found` em `/api/*`**         | Regra de `proxy_pass` ou prefixo global do NestJS incorreto   | Verifique se o NestJS configura `app.setGlobalPrefix('api')`.            |
-| **404 ao dar F5 em rotas internas do React** | Configuração do `try_files` ausente no `nginx.conf`           | Confirme a presença de `try_files $uri $uri/ /index.html;`.              |
-| **Alterações no `nginx.conf` não aplicam**   | Reuso do cache de imagem antiga do Nginx                      | Force a recompilação: `docker compose up -d --build web`.                |
+| Sintoma | Causa comum | Ação |
+| --- | --- | --- |
+| Build: `Cannot read file tsconfig.json` | `apps/web` ignorado no `.dockerignore` | Remover exclusão de `apps/web` no ignore da raiz |
+| `host not found in upstream "api"` | Nginx sem serviço `api` na rede | Usar Compose (`make up`), não só `docker run` do nginx |
+| `502` em `/api` | API ainda migrando / fora | `make logs` / logs do serviço `api` |
+| 404 no F5 de rota React | `try_files` ausente | Conferir `infra/nginx/conf/nginx.conf` |
+| Conf Nginx antiga | Cache de imagem | `make rebuild` |
 
 ---
 
-## 10. Considerações de Arquitetura e Próximos Passos
+## Histórico deste documento
 
-### Vantagens da Abordagem Adotada
-
-- **Isolamento de Responsabilidades:** Vite compila, Nginx entrega arquivos e NestJS processa regras de negócio.
-- **Segurança e Tamanho Reduzido:** Imagem Nginx Alpine minificada e sem ferramentas de build Node.js expostas.
-- **Acesso Simplificado:** Ponto único de entrada em ambiente local (`http://localhost:8080`).
+| Data | Mudança |
+| --- | --- |
+| (versão anterior) | `apps/web/Dockerfile` + `FROM nginx:alpine` + serviço `web` |
+| 22/11/2026 | Reescrito para `infra/nginx`, Alpine + `apk add nginx`, única porta pública |

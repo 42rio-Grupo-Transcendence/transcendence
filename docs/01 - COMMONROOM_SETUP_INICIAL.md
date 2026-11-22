@@ -1,51 +1,105 @@
 # CommonRoom — Histórico de Configuração Inicial
 
-**Data da execução:** 14/10/2026  
-**Status:** Fundação do monorepo concluída e validada  
+**Data da execução original:** 14/10/2026  
+**Última atualização deste documento:** 22/11/2026  
+**Status:** Monorepo ativo; orquestração Docker em `infra/`  
 **Público-alvo:** Integrantes da equipe de desenvolvimento  
 **Repositório:** [https://github.com/raqueljacques/CommonRoom](https://github.com/raqueljacques/CommonRoom)
 
----
-
-## 1. Contexto e Resumo da Atividade
-
-No dia **14/10/2026**, foi estruturada a base técnica inicial do CommonRoom como um **monorepo pnpm**. 
-
-O objetivo principal desta etapa foi subir a estrutura básica do backend e do frontend, configurar os scripts centralizados e validar a comunicação local via HTTP/Proxy antes de adicionar o banco de dados e a conteinerização com Docker.
-
-### O que foi entregue no dia 14/10:
-- Monorepo **pnpm** configurado com workspaces (`apps/api`, `apps/web` e `packages/`).
-- Backend em **NestJS** (`apps/api`) rodando localmente na porta `3000`.
-- Frontend em **React + Vite + TypeScript** (`apps/web`) rodando localmente na porta `5173`.
-- Proxy local do Vite redirecionando requisições `/api` para o NestJS.
-- Rota de verificação (`GET /api/health`) criada na API e consumida com sucesso pelo frontend.
-- Scripts unificados de desenvolvimento e build no `package.json` raiz.
-- Commit inicial do monorepo realizado.
-
-> **Nota:** Na data de 14/10, o PostgreSQL, o Prisma ORM e os arquivos do Docker Compose ainda **não** haviam sido integrados.
+> Para subir o projeto hoje, use [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) e o `Makefile` na raiz.
 
 ---
 
-## 2. Detalhes do Ambiente de Origem
+## 1. Contexto (14/10/2026)
 
-A preparação inicial foi realizada em ambiente **Ubuntu via WSL2** (Windows Subsystem for Linux).
+No dia **14/10/2026** foi estruturada a base do CommonRoom como **monorepo pnpm**, com backend e frontend locais, antes de banco e Docker.
 
-| Ferramenta / Lib | Versão Utilizada | Observações de Configuração |
-| :--- | :--- | :--- |
-| **Node.js** | `v24.22.0` | Gerenciado via **nvm** |
-| **pnpm** | `10.34.7` | Definido no `packageManager` da raiz |
-| **npm** | `11.19.1` | Utilizado apenas para apoio pontual do Node.js |
-| **NestJS CLI** | `@latest` | Scaffold executado via `pnpm dlx` com **CJS + Jest** |
-| **Vite** | `@latest` | Template `react-ts` |
+### Entregue naquele dia
+
+- Workspaces pnpm (`apps/api`, `apps/web`; `packages/*` previsto no workspace).
+- Backend **NestJS** em `apps/api` (porta `3000`).
+- Frontend **React + Vite + TypeScript** em `apps/web` (porta `5173`).
+- Proxy do Vite de `/api` para o NestJS.
+- Rota `GET /api/health`.
+- Scripts unificados na raiz.
+- Commit inicial do monorepo.
+
+Naquela data **não** havia PostgreSQL, Prisma nem Docker Compose.
 
 ---
 
-## 3. Passo a Passo da Configuração Executada
+## 2. Ambiente de origem (14/10)
 
-### 3.1. Estruturação do Monorepo pnpm
+Preparação em **Ubuntu via WSL2**.
 
-1. Inicialização do projeto e criação do arquivo `pnpm-workspace.yaml`:
-   ```yaml
-   packages:
-     - 'apps/*'
-     - 'packages/*'
+| Ferramenta | Versão de referência | Observação |
+| --- | --- | --- |
+| Node.js | `v24.22.0` | via nvm |
+| pnpm | `10.34.7` | `packageManager` na raiz |
+| NestJS CLI | scaffold via `pnpm dlx` | CJS + Jest |
+| Vite | template `react-ts` | |
+
+---
+
+## 3. Estruturação do monorepo (resumo histórico)
+
+1. `pnpm-workspace.yaml` com `apps/*` e `packages/*`.
+2. Scaffold Nest em `apps/api` e Vite React-TS em `apps/web`.
+3. Scripts na raiz: `dev:api`, `dev:web`, `build`, `test`, `lint`.
+4. Healthcheck na API e consumo pelo frontend via proxy.
+
+Detalhes de comandos daquele dia permanecem válidos como histórico de bootstrap; a forma canônica de execução **integrada** passou a ser Docker em `infra/`.
+
+---
+
+## 4. Estado atual (22/11/2026)
+
+Desde a fundação, o repositório evoluiu para:
+
+| Área | Situação atual |
+| --- | --- |
+| Monorepo | `apps/api` + `apps/web`; lockfile pnpm versionado |
+| Banco | PostgreSQL em imagem **própria** Alpine (`infra/postgres`) |
+| ORM | Prisma 6 em `apps/api/prisma` (User + Session) |
+| Orquestração | `infra/docker-compose.yaml` + `Makefile` |
+| Entrada HTTP | Serviço **`nginx`** (única porta pública `8080`) |
+| API no Compose | Sem porta publicada no host; acesso via Nginx `/api` |
+| Config runtime | `infra/.env` (modelo: `infra/.env.example`) |
+| Auth | Cadastro/login/sessão (ver `06 - AUTHENTICATION.md`) |
+
+### Árvore relevante hoje
+
+```text
+.
+├── apps/
+│   ├── api/          # NestJS, Prisma, migrations
+│   └── web/          # React (código; build na imagem nginx)
+├── infra/
+│   ├── docker-compose.yaml
+│   ├── .env.example
+│   ├── api/Dockerfile
+│   ├── nginx/
+│   └── postgres/
+├── Makefile
+├── package.json
+└── pnpm-workspace.yaml
+```
+
+### Como rodar (referência rápida)
+
+```bash
+cp infra/.env.example infra/.env   # se ainda não existir
+make up
+make test
+```
+
+Documentação operacional completa: [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md).
+
+---
+
+## 5. Histórico de mudanças deste documento
+
+| Data | Mudança |
+| --- | --- |
+| 14/10/2026 | Registro da fundação do monorepo |
+| 22/11/2026 | Conteúdo alinhado à infra Inception-style em `infra/`; removidas instruções obsoletas de execução sem Docker Compose atual |

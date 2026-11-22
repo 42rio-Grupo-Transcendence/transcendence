@@ -2,7 +2,7 @@ _This project has been created as part of the 42 curriculum by anacpp._
 
 # CommonRoom — ft_transcendence
 
-> **Status:** Planning / Definition  
+> **Status:** Engineering foundation in progress (Docker/Inception-style infra operational)  
 > **Project:** ft_transcendence  
 > **Product:** CommonRoom  
 > **Repository:** `anacpp/transcendence`
@@ -40,29 +40,20 @@ Create a coherent multi-user social experience that connects:
 
 ## Current Project Phase
 
-The project is currently in its **definition and foundation phase**.
+The project is in **M0 — Definitions & Foundation**.
 
-Two workstreams are being refined before implementation:
+Already in place under `infra/` (Inception-style layout):
 
-1. **Architecture and Stack**
-   - Architecture model
-   - Languages and frameworks
-   - Database and data model
-   - External integrations
-   - Docker and execution strategy
-   - CI/CD and deployment
+- One Dockerfile per service: `postgres`, `api`, `nginx`
+- Docker Compose with internal network; Nginx is the only published port (`8080`)
+- `Makefile` for `up` / `down` / `test` / checks
+- Runtime config via `infra/.env` (see `infra/.env.example`)
 
-2. **UX, Flows and Screens**
-   - Main user journey
-   - Navigation structure
-   - Authentication
-   - Discovery
-   - Clubs and cycles
-   - Progress and discussions
-   - Social features
-   - Interface states and responsive behavior
+Still open on E0: contribution workflow hardening, fuller CI gates, seed data, backup/restore runbooks, and remaining DoD items.
 
-The PRD contains technical proposals, but they are **not considered final architecture decisions** until the architecture documentation is reviewed by the team.
+Product work (E1+) continues in parallel where the foundation already allows it.
+
+Canonical local runbook: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).
 
 ## Team Information
 
@@ -142,8 +133,8 @@ The current PRD proposes the following candidate stack:
 | ORM                 | Prisma                                      | Under review |
 | Real-time           | Socket.IO / WebSockets                      | Under review |
 | Authentication      | Secure cookies/tokens + Argon2              | Under review |
-| Containers          | Docker + Docker Compose                     | Under review |
-| Reverse proxy / TLS | Nginx or Traefik                            | Under review |
+| Containers          | Docker + Docker Compose (`infra/`)          | Adopted (local) |
+| Reverse proxy / TLS | Nginx (TLS for evaluation still pending)    | Adopted (HTTP local) |
 | Testing             | Vitest/Jest + Supertest + Playwright        | Under review |
 | ML                  | TypeScript worker or Python/FastAPI service | Under review |
 
@@ -186,7 +177,7 @@ The following table represents the **planned scope**, not completed implementati
 | ---- | ------------------------------------- | ---------- |
 | EA   | Architecture and stack definition     | Refinement |
 | EU   | UX, navigation, flows and screens     | Refinement |
-| E0   | Engineering foundation                | Backlog    |
+| E0   | Engineering foundation                | In progress |
 | E1   | Identity and access                   | Planned    |
 | E2   | Catalog and discovery                 | Planned    |
 | E3   | Clubs and cycles                      | Planned    |
@@ -226,35 +217,25 @@ The current product plan targets up to **18 potential module points**. Only full
 
 ## Instructions
 
-The project is not yet in an executable implementation state.
-
-### Current prerequisites
-
-For the planning phase:
+### Prerequisites
 
 - Git
-- GitHub account with access to this repository
-- Access to the project documentation
-- Access to the GitHub Project board
+- Docker Engine / Docker Desktop with Compose v2
+- (Optional, for host-side Node work) Node.js 24 and pnpm `10.34.7`
 
-### Local execution
+### Local execution (Docker)
 
-Local execution instructions will be added after **EA — Architecture and Stack Definition** and the first engineering foundation tasks are completed.
+```bash
+cp infra/.env.example infra/.env
+# edit POSTGRES_* and JWT_ACCESS_SECRET
 
-The final instructions will include:
+make up
+make test
+```
 
-1. Required software and versions
-2. Repository cloning
-3. Environment configuration
-4. `.env.example` usage
-5. Dependency installation
-6. Database setup
-7. Migrations
-8. Seed data
-9. Application startup
-10. Tests
-11. Build
-12. Docker / Docker Compose execution
+Open **http://localhost:8080**. Health check: `http://localhost:8080/api/health`.
+
+Full guide: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).
 
 ## Individual Contributions
 
@@ -336,6 +317,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Current phase:** Definition / Refinement  
-**Next milestone:** M0 — Definitions & Foundation  
+**Current phase:** M0 — Definitions & Foundation (infra Docker operational)  
+**Next on E0:** contribution gates, CI hardening, seed, backup/restore  
 **Target delivery:** Mid-November 2026

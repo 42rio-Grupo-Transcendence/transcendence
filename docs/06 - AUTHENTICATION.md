@@ -3,7 +3,8 @@
 > **Projeto:** CommonRoom (ft_transcendence)  
 > **Escopo:** autenticação por email e senha, sessões, cookies, JWT e integração com o frontend  
 > **Status:** documentação da implementação atual, com pendências explicitadas  
-> **Última revisão:** 16 de outubro de 2026
+> **Última revisão:** 22 de novembro de 2026  
+> **Subida integrada:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) (`make up`)
 
 ## 1. Objetivo e visão geral
 
@@ -283,8 +284,8 @@ As origens utilizadas pelos arquivos de configuração do repositório são:
 
 | Ambiente                 | Endereço no navegador   | Configuração da origem permitida                              |
 | ------------------------ | ----------------------- | ------------------------------------------------------------- |
-| React/Vite e API locais  | `http://localhost:5173` | `FRONTEND_ORIGIN` em `apps/api/.env`, conforme `.env.example` |
-| Docker Compose com Nginx | `http://localhost:8080` | `FRONTEND_ORIGIN` definido no serviço `api` em `compose.yaml` |
+| React/Vite e API locais  | `http://localhost:5173` | `FRONTEND_ORIGIN` em `apps/api/.env` (ver `apps/api/.env.example`) |
+| Docker Compose com Nginx | `http://localhost:8080` | `FRONTEND_ORIGIN` em `infra/.env` (ver `infra/.env.example`) |
 
 A comparação de `Origin` é exata: protocolo, hostname e porta devem coincidir. `http://localhost:5173` e `http://127.0.0.1:5173` são origens diferentes. Usar `127.0.0.1` com a configuração de `localhost` pode permitir o `GET /auth/me`, mas bloquear o `POST /auth/refresh` com `403`.
 
@@ -415,19 +416,24 @@ Acesse `http://localhost:5173`. O proxy de `apps/web/vite.config.ts` encaminha `
 
 ### 9.2 Docker Compose com Nginx
 
-O Compose lê `apps/api/.env` via `env_file`; esse arquivo precisa existir e fornecer `JWT_ACCESS_SECRET`. O serviço `api` sobrescreve `DATABASE_URL` para usar o host interno `db` e define `FRONTEND_ORIGIN=http://localhost:8080`.
+A configuração de runtime do Compose está em **`infra/.env`** (modelo: `infra/.env.example`). Variáveis usadas pelo serviço `api`:
 
-Com os arquivos de ambiente preparados:
+- `JWT_ACCESS_SECRET` — obrigatório
+- `FRONTEND_ORIGIN` — tipicamente `http://localhost:8080`
+- `POSTGRES_*` — usados para montar `DATABASE_URL` com host interno **`postgres`**
+
+Não é necessário `apps/api/.env` para o fluxo `make up`. Esse arquivo continua útil só quando a API roda no host (`pnpm dev:api`).
 
 ```bash
-docker compose up -d --build
+cp infra/.env.example infra/.env   # se ainda não existir
+make up
 ```
 
-Acesse `http://localhost:8080`. O Nginx encaminha `/api/` para `http://api:3000`, sem remover o prefixo. A porta da API não é publicada no host no Compose atual.
+Acesse `http://localhost:8080`. O Nginx (`infra/nginx`) encaminha `/api/` para `http://api:3000`, preservando o prefixo. A porta da API **não** é publicada no host.
 
-O Dockerfile da API não define `NODE_ENV=production`; a condição de cookies `Secure` depende do valor efetivamente fornecido ao processo. O Compose atual expõe HTTP local. Para um deploy com `NODE_ENV=production`, prepare HTTPS antes de validar os cookies.
+O Dockerfile em `infra/api` não define `NODE_ENV=production`; cookies `Secure` dependem do valor efetivo de `NODE_ENV`. O Compose local usa HTTP. Em produção, prepare HTTPS antes de validar cookies `Secure`.
 
-Para preparação de banco e migrations, consulte [Prisma e migrations](05%20-%20PRISMA_MIGRATIONS.md). Para o proxy integrado, consulte [Frontend com Docker e Nginx](04%20-%20DOCKER_FRONTEND_NGINX.md).
+Banco e migrations: [Prisma e migrations](05%20-%20PRISMA_MIGRATIONS.md). Proxy: [Frontend com Docker e Nginx](04%20-%20DOCKER_FRONTEND_NGINX.md).
 
 ## 10. Testes e diagnóstico
 
@@ -559,9 +565,18 @@ Uma visita sem cookies pode gerar `/me` → `401` e `/refresh` → `401`; isso r
 - [Fluxo da interface](../apps/web/src/App.tsx)
 - [Testes do cliente HTTP](../apps/web/test/api.test.mjs)
 - [Proxy do Vite](../apps/web/vite.config.ts)
-- [Docker Compose](../compose.yaml) e [proxy Nginx](../apps/web/nginx.conf)
-- [Exemplo de ambiente da API](../apps/api/.env.example)
+- [Docker Compose](../infra/docker-compose.yaml) e [proxy Nginx](../infra/nginx/conf/nginx.conf)
+- [Exemplo de ambiente do Compose](../infra/.env.example)
+- [Exemplo de ambiente da API no host](../apps/api/.env.example)
+- [Makefile](../Makefile)
 
 ---
+
+## Histórico deste documento
+
+| Data | Mudança |
+| --- | --- |
+| 16/10/2026 | Documentação inicial do fluxo de autenticação |
+| 22/11/2026 | Seção de execução Docker alinhada a `infra/.env`, host `postgres`, `make up` e Nginx em `infra/nginx` |
 
 **Manutenção:** atualizar este documento quando mudarem os contratos HTTP, as regras de sessão, os cookies, as variáveis de ambiente ou o fluxo do frontend. Usar exemplos sem segredos nem tokens reais.
