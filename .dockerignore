@@ -13,3 +13,9 @@ node_modules
 !**/.env.example
 
 *.log
+
+# docs e material de planejamento (não entram na imagem)
+docs
+*.docx
+*.pdf
+README.md
