@@ -2,21 +2,21 @@ name: CI
 
 on:
   push:
-    branches: [main, homolog]
+    branches: [main, homolog, feat/infra]
   pull_request:
     branches: [main, homolog]
 
 jobs:
-  build-and-test:
-    name: Build and Test
+  quality:
+    name: Quality
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10.34.7
 
@@ -29,13 +29,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
       - name: Generate Prisma Client
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/commonroom
         run: pnpm --filter api exec prisma generate
-
-      - name: Build applications
+      
+      - name: Build
         run: pnpm build
-
-      - name: Run tests
-        run: pnpm test

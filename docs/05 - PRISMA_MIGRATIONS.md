@@ -27,11 +27,12 @@ CMD ["sh", "-c", "pnpm exec prisma migrate deploy && exec node dist/main.js"]
 
 ## 2. Conceitos
 
-| Comando | Quando usar | Efeito |
-| --- | --- | --- |
-| `prisma migrate dev --name ...` | Dev no host, criando mudança nova | Gera SQL + aplica |
-| `prisma migrate deploy` | Container, CI, ambientes | Só aplica migrations já commitadas |
-| `prisma generate` | Build / install | Gera Prisma Client |
+| Comando                         | Quando usar                       | Efeito                                                                |
+| ------------------------------- | --------------------------------- | --------------------------------------------------------------------- |
+| `prisma migrate dev --name ...` | Dev no host, criando mudança nova | Gera SQL + aplica                                                     |
+| `prisma migrate deploy`         | Container, CI, ambientes          | Só aplica migrations já commitadas                                    |
+| `prisma generate`               | Build / install                   | Gera Prisma Client                                                    |
+| `prisma db seed` / `make seed`  | Depois da stack no ar             | Insere dados de demo (`prisma/seed.ts`); **não** roda no `CMD` da API |
 
 Histórico atual (exemplos):
 
@@ -112,18 +113,19 @@ Não use `postgres:17` como referência obrigatória da documentação vigente: 
 
 ## 6. Troubleshooting
 
-| Sintoma | Causa provável | Ação |
-| --- | --- | --- |
-| `P1001` | Host/`postgres` inacessível | `make ps`; health do postgres; mesma rede |
-| `P1000` | Senha/usuário errados | Alinhar `infra/.env` com o volume (senha da 1ª init) |
-| API em restart loop | SQL de migration falhou | `make logs` / logs do serviço `api` |
-| Migrations “não encontradas” | Pasta não copiada na imagem | Conferir `COPY apps/api` no Dockerfile |
+| Sintoma                      | Causa provável              | Ação                                                 |
+| ---------------------------- | --------------------------- | ---------------------------------------------------- |
+| `P1001`                      | Host/`postgres` inacessível | `make ps`; health do postgres; mesma rede            |
+| `P1000`                      | Senha/usuário errados       | Alinhar `infra/.env` com o volume (senha da 1ª init) |
+| API em restart loop          | SQL de migration falhou     | `make logs` / logs do serviço `api`                  |
+| Migrations “não encontradas” | Pasta não copiada na imagem | Conferir `COPY apps/api` no Dockerfile               |
 
 ---
 
 ## Histórico deste documento
 
-| Data | Mudança |
-| --- | --- |
-| (versão anterior) | Referências a `apps/api/Dockerfile`, serviço `db`, `postgres:17` |
-| 22/11/2026 | Alinhado a `infra/api/Dockerfile`, host `postgres` e Compose atual |
+| Data              | Mudança                                                            |
+| ----------------- | ------------------------------------------------------------------ |
+| (versão anterior) | Referências a `apps/api/Dockerfile`, serviço `db`, `postgres:17`   |
+| 22/11/2026        | Alinhado a `infra/api/Dockerfile`, host `postgres` e Compose atual |
+| 22/11/2026        | Distinção migrate vs seed (`make seed` / `prisma db seed`)         |

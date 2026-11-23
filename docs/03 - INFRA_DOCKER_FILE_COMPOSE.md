@@ -15,11 +15,11 @@ Host
                          └─ /api/* → api:3000 → postgres:5432
 ```
 
-| Serviço | Imagem | Porta no host |
-| --- | --- | --- |
-| `nginx` | `commonroom-nginx:dev` | `8080→80` |
-| `api` | `commonroom-api:dev` | nenhuma |
-| `postgres` | `commonroom-postgres:dev` | nenhuma |
+| Serviço    | Imagem                    | Porta no host |
+| ---------- | ------------------------- | ------------- |
+| `nginx`    | `commonroom-nginx:dev`    | `8080→80`     |
+| `api`      | `commonroom-api:dev`      | nenhuma       |
+| `postgres` | `commonroom-postgres:dev` | nenhuma       |
 
 Rede nomeada: `commonroom_net`. Volume: `commonroom_postgres_data`.
 
@@ -27,13 +27,13 @@ Rede nomeada: `commonroom_net`. Volume: `commonroom_postgres_data`.
 
 ## 2. Termos
 
-| Termo | No CommonRoom |
-| --- | --- |
-| Dockerfile | Receita por serviço em `infra/<serviço>/` |
-| Context | Pasta enviada ao daemon no `docker build` |
-| Imagem | Artefato tagueado `commonroom-*:dev` |
-| Compose | `infra/docker-compose.yaml` |
-| Makefile | Atalhos `make up`, `make test`, checks anti-`:latest` |
+| Termo      | No CommonRoom                                         |
+| ---------- | ----------------------------------------------------- |
+| Dockerfile | Receita por serviço em `infra/<serviço>/`             |
+| Context    | Pasta enviada ao daemon no `docker build`             |
+| Imagem     | Artefato tagueado `commonroom-*:dev`                  |
+| Compose    | `infra/docker-compose.yaml`                           |
+| Makefile   | Atalhos `make up`, `make test`, checks anti-`:latest` |
 
 **Regra Inception aplicada:** um Dockerfile por serviço; imagens construídas pelo projeto (Postgres e Nginx a partir de Alpine; API a partir de Node).
 
@@ -124,20 +124,20 @@ Esperado: `{"status":"ok","service":"commonroom-api"}`.
 
 ## 8. O que mudou em relação à versão antiga
 
-| Antes | Agora |
-| --- | --- |
-| `compose.yaml` na raiz | `infra/docker-compose.yaml` |
-| `image: postgres:17` | build `infra/postgres` |
+| Antes                                  | Agora                                        |
+| -------------------------------------- | -------------------------------------------- |
+| `compose.yaml` na raiz                 | `infra/docker-compose.yaml`                  |
+| `image: postgres:17`                   | build `infra/postgres`                       |
 | Dockerfiles em `apps/api` e `apps/web` | `infra/api`, `infra/nginx`, `infra/postgres` |
-| API em `localhost:3001` | API só na rede interna |
-| Serviço `web` | Serviço `nginx` |
-| `.env` na raiz | `infra/.env` |
+| API em `localhost:3001`                | API só na rede interna                       |
+| Serviço `web`                          | Serviço `nginx`                              |
+| `.env` na raiz                         | `infra/.env`                                 |
 
 ---
 
 ## Histórico deste documento
 
-| Data | Mudança |
-| --- | --- |
-| (versão anterior) | API+db com portas 3001/5432; Dockerfile em `apps/api` |
-| 22/11/2026 | Reescrito para o layout `infra/` completo com Nginx como única porta pública |
+| Data              | Mudança                                                                      |
+| ----------------- | ---------------------------------------------------------------------------- |
+| (versão anterior) | API+db com portas 3001/5432; Dockerfile em `apps/api`                        |
+| 22/11/2026        | Reescrito para o layout `infra/` completo com Nginx como única porta pública |

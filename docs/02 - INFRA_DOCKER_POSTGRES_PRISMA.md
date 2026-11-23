@@ -20,12 +20,12 @@ Navegador → http://localhost:8080 → nginx
                                               volume postgres_data
 ```
 
-| Componente | Papel |
-| --- | --- |
-| Serviço Compose `postgres` | Banco; build a partir de `infra/postgres` (Alpine + pacote postgresql) |
-| Serviço Compose `api` | NestJS + Prisma; aplica migrations no start |
-| Volume `commonroom_postgres_data` | Persistência do data directory |
-| Prisma | Schema, migrations versionadas, client tipado |
+| Componente                        | Papel                                                                  |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| Serviço Compose `postgres`        | Banco; build a partir de `infra/postgres` (Alpine + pacote postgresql) |
+| Serviço Compose `api`             | NestJS + Prisma; aplica migrations no start                            |
+| Volume `commonroom_postgres_data` | Persistência do data directory                                         |
+| Prisma                            | Schema, migrations versionadas, client tipado                          |
 
 O Postgres **não publica** `5432` no host por padrão. A API usa o hostname DNS **`postgres`** na rede `commonroom_net`.
 
@@ -61,8 +61,9 @@ infra/
 apps/api/
 ├── prisma/
 │   ├── schema.prisma
+│   ├── seed.ts                  # usuários de demo (Argon2id, idempotente)
 │   └── migrations/              # histórico SQL
-└── prisma.config.ts
+└── prisma.config.ts             # schema, migrations.path, migrations.seed
 ```
 
 ---
@@ -93,11 +94,11 @@ Assim o volume **persiste** dados entre `make down` / `make up`.
 
 ## 5. Variáveis de ambiente
 
-| Arquivo | Uso |
-| --- | --- |
-| `infra/.env` | Compose + containers (`POSTGRES_*`, `JWT_ACCESS_SECRET`, `FRONTEND_ORIGIN`) |
-| `infra/.env.example` | Modelo versionado |
-| `apps/api/.env` | Opcional: API rodando **no host** (fora do Compose) |
+| Arquivo              | Uso                                                                         |
+| -------------------- | --------------------------------------------------------------------------- |
+| `infra/.env`         | Compose + containers (`POSTGRES_*`, `JWT_ACCESS_SECRET`, `FRONTEND_ORIGIN`) |
+| `infra/.env.example` | Modelo versionado                                                           |
+| `apps/api/.env`      | Opcional: API rodando **no host** (fora do Compose)                         |
 
 No Compose, a API recebe:
 
@@ -125,14 +126,43 @@ pnpm --filter api exec prisma generate
 pnpm --filter api exec prisma migrate dev --name descricao   # só em dev, cria migration nova
 ```
 
-No container da API, o start já executa `prisma migrate deploy` (ver `05 - PRISMA_MIGRATIONS.md`).
+No container da API, o start já executa `prisma migrate deploy` (ver `05 - PRISMA_MIGRATIONS.md`).  
+O **seed não** roda no start — é um passo explícito (`make seed`).
 
 ### Seeds
 
-| username | email | password (plaintext só no seed) |
-|----------|-------|----------------------------------|
-| `admin` | `admin@commonroom.local` | `AdminPass123!` |
-| `demo` | `demo@commonroom.local` | `DemoPass1234!` |
+Script: `apps/api/prisma/seed.ts`.
+
+- Senhas hasheadas com **Argon2id** (mesmo parâmetro do registro em `AuthService`).
+- `upsert` por `email` → idempotente (pode rodar várias vezes).
+- Comando Prisma em `prisma.config.ts` → `migrations.seed` (e espelho legado em `package.json#prisma.seed`).
+
+| username | email                    | password (plaintext só no seed) |
+| -------- | ------------------------ | ------------------------------- |
+| `admin`  | `admin@commonroom.local` | `AdminPass123!`                 |
+| `demo`   | `demo@commonroom.local`  | `DemoPass1234!`                 |
+
+```bash
+make seed
+```
+
+Equivalente:
+
+```bash
+docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-directory . \
+  exec -T api pnpm --dir /app/apps/api exec prisma db seed
+```
+
+**Importante:** o código do seed está **dentro da imagem** `api`. Depois de criar ou alterar `seed.ts` / config Prisma, faça `make rebuild` (ou `make up` com rebuild) antes de `make seed`.
+
+Smoke de login (o `OriginGuard` exige `Origin` alinhado a `FRONTEND_ORIGIN`, tipicamente `http://localhost:8080`):
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: http://localhost:8080' \
+  -d '{"email":"admin@commonroom.local","password":"AdminPass123!"}'
+```
 
 ---
 
@@ -140,6 +170,7 @@ No container da API, o start já executa `prisma migrate deploy` (ver `05 - PRIS
 
 ```bash
 make up                 # sobe postgres + api + nginx
+make seed               # popula users de demo (após stack no ar)
 make test-postgres      # pg_isready + SELECT 1
 make logs               # logs de todos
 make down               # para containers; mantém volume
@@ -156,19 +187,20 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 
 ## 8. Troubleshooting
 
-| Sintoma | O que verificar |
-| --- | --- |
-| API: `Can't reach database server at postgres` | Rede Compose; nome do serviço; Postgres healthy (`make ps`) |
-| Senha inválida após mudar `.env` | Volume antigo mantém a senha da 1ª init; alinhar credenciais ou aceitar `make fclean` (apaga dados) |
-| Precisa de DBeaver | Expor `5432` só temporariamente no Compose (desvio; ver guia) |
+| Sintoma                                        | O que verificar                                                                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| API: `Can't reach database server at postgres` | Rede Compose; nome do serviço; Postgres healthy (`make ps`)                                         |
+| Senha inválida após mudar `.env`               | Volume antigo mantém a senha da 1ª init; alinhar credenciais ou aceitar `make fclean` (apaga dados) |
+| `make seed` não acha o script / seed antigo    | Imagem `api` desatualizada → `make rebuild` e seed de novo                                          |
+| Login seed retorna `403 Origin required`       | Enviar header `Origin` igual a `FRONTEND_ORIGIN` (ver guia / `06 - AUTHENTICATION.md`)              |
+| Precisa de DBeaver                             | Expor `5432` só temporariamente no Compose (desvio; ver guia)                                       |
 
 ---
 
 ## Histórico deste documento
 
-| Data | Mudança |
-| --- | --- |
-| (versão anterior) | Compose com `image: postgres:17` e porta `5432` no host |
-| 22/11/2026 | Reescrito para Postgres Alpine em `infra/postgres`, hostname `postgres`, sem porta pública padrão |
-
-
+| Data              | Mudança                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| (versão anterior) | Compose com `image: postgres:17` e porta `5432` no host                                           |
+| 22/11/2026        | Reescrito para Postgres Alpine em `infra/postgres`, hostname `postgres`, sem porta pública padrão |
+| 22/11/2026        | Seed idempotente (`prisma/seed.ts`, `make seed`), contas demo e smoke de login com `Origin`       |

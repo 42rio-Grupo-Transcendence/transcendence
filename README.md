@@ -46,14 +46,17 @@ Already in place under `infra/` (Inception-style layout):
 
 - One Dockerfile per service: `postgres`, `api`, `nginx`
 - Docker Compose with internal network; Nginx is the only published port (`8080`)
-- `Makefile` for `up` / `down` / `test` / checks
+- `Makefile` for `up` / `down` / `test` / `seed` / checks
 - Runtime config via `infra/.env` (see `infra/.env.example`)
+- Idempotent Prisma seed (`apps/api/prisma/seed.ts` → `make seed`)
+- Contribution basics: [`CONTRIBUTING.md`](CONTRIBUTING.md), PR/Issue templates, `.github/CODEOWNERS`
 
-Still open on E0: contribution workflow hardening, fuller CI gates, seed data, backup/restore runbooks, and remaining DoD items.
+Still open on E0: fuller CI gates, branch protection on GitHub (settings), backup/restore runbooks, and remaining DoD items.
 
 Product work (E1+) continues in parallel where the foundation already allows it.
 
-Canonical local runbook: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).
+Canonical local runbook: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
+How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Team Information
 
@@ -124,19 +127,19 @@ The final technical stack is **under architecture review**.
 
 The current PRD proposes the following candidate stack:
 
-| Layer               | Proposed technology                         | Status       |
-| ------------------- | ------------------------------------------- | ------------ |
-| Frontend            | React + TypeScript + Vite                   | Under review |
-| UI                  | Tailwind CSS + custom components            | Under review |
-| Backend             | NestJS + TypeScript                         | Under review |
-| Database            | PostgreSQL                                  | Under review |
-| ORM                 | Prisma                                      | Under review |
-| Real-time           | Socket.IO / WebSockets                      | Under review |
-| Authentication      | Secure cookies/tokens + Argon2              | Under review |
-| Containers          | Docker + Docker Compose (`infra/`)          | Adopted (local) |
+| Layer               | Proposed technology                         | Status               |
+| ------------------- | ------------------------------------------- | -------------------- |
+| Frontend            | React + TypeScript + Vite                   | Under review         |
+| UI                  | Tailwind CSS + custom components            | Under review         |
+| Backend             | NestJS + TypeScript                         | Under review         |
+| Database            | PostgreSQL                                  | Under review         |
+| ORM                 | Prisma                                      | Under review         |
+| Real-time           | Socket.IO / WebSockets                      | Under review         |
+| Authentication      | Secure cookies/tokens + Argon2              | Under review         |
+| Containers          | Docker + Docker Compose (`infra/`)          | Adopted (local)      |
 | Reverse proxy / TLS | Nginx (TLS for evaluation still pending)    | Adopted (HTTP local) |
-| Testing             | Vitest/Jest + Supertest + Playwright        | Under review |
-| ML                  | TypeScript worker or Python/FastAPI service | Under review |
+| Testing             | Vitest/Jest + Supertest + Playwright        | Under review         |
+| ML                  | TypeScript worker or Python/FastAPI service | Under review         |
 
 The final choices, versions, constraints, and trade-offs will be recorded in the architecture documentation before implementation.
 
@@ -173,17 +176,17 @@ A finalized ERD, field definitions, relationships, constraints, and data types w
 
 The following table represents the **planned scope**, not completed implementation.
 
-| Epic | Scope                                 | Status     |
-| ---- | ------------------------------------- | ---------- |
-| EA   | Architecture and stack definition     | Refinement |
-| EU   | UX, navigation, flows and screens     | Refinement |
+| Epic | Scope                                 | Status      |
+| ---- | ------------------------------------- | ----------- |
+| EA   | Architecture and stack definition     | Refinement  |
+| EU   | UX, navigation, flows and screens     | Refinement  |
 | E0   | Engineering foundation                | In progress |
-| E1   | Identity and access                   | Planned    |
-| E2   | Catalog and discovery                 | Planned    |
-| E3   | Clubs and cycles                      | Planned    |
-| E4   | Progress and spoiler-aware discussion | Planned    |
-| E5   | Real-time interaction                 | Planned    |
-| E6   | Recommendations and product evolution | Planned    |
+| E1   | Identity and access                   | Planned     |
+| E2   | Catalog and discovery                 | Planned     |
+| E3   | Clubs and cycles                      | Planned     |
+| E4   | Progress and spoiler-aware discussion | Planned     |
+| E5   | Real-time interaction                 | Planned     |
+| E6   | Recommendations and product evolution | Planned     |
 
 Feature ownership will be added as implementation tasks are assigned.
 
@@ -317,6 +320,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Current phase:** M0 — Definitions & Foundation (infra Docker operational)  
-**Next on E0:** contribution gates, CI hardening, seed, backup/restore  
+**Current phase:** M0 — Definitions & Foundation (infra Docker + seed + contribution templates)  
+**Next on E0:** CI hardening, GitHub branch protection, backup/restore  
 **Target delivery:** Mid-November 2026

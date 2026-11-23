@@ -32,12 +32,12 @@ Naquela data **não** havia PostgreSQL, Prisma nem Docker Compose.
 
 Preparação em **Ubuntu via WSL2**.
 
-| Ferramenta | Versão de referência | Observação |
-| --- | --- | --- |
-| Node.js | `v24.22.0` | via nvm |
-| pnpm | `10.34.7` | `packageManager` na raiz |
-| NestJS CLI | scaffold via `pnpm dlx` | CJS + Jest |
-| Vite | template `react-ts` | |
+| Ferramenta | Versão de referência    | Observação               |
+| ---------- | ----------------------- | ------------------------ |
+| Node.js    | `v24.22.0`              | via nvm                  |
+| pnpm       | `10.34.7`               | `packageManager` na raiz |
+| NestJS CLI | scaffold via `pnpm dlx` | CJS + Jest               |
+| Vite       | template `react-ts`     |                          |
 
 ---
 
@@ -56,16 +56,16 @@ Detalhes de comandos daquele dia permanecem válidos como histórico de bootstra
 
 Desde a fundação, o repositório evoluiu para:
 
-| Área | Situação atual |
-| --- | --- |
-| Monorepo | `apps/api` + `apps/web`; lockfile pnpm versionado |
-| Banco | PostgreSQL em imagem **própria** Alpine (`infra/postgres`) |
-| ORM | Prisma 6 em `apps/api/prisma` (User + Session) |
-| Orquestração | `infra/docker-compose.yaml` + `Makefile` |
-| Entrada HTTP | Serviço **`nginx`** (única porta pública `8080`) |
-| API no Compose | Sem porta publicada no host; acesso via Nginx `/api` |
-| Config runtime | `infra/.env` (modelo: `infra/.env.example`) |
-| Auth | Cadastro/login/sessão (ver `06 - AUTHENTICATION.md`) |
+| Área           | Situação atual                                             |
+| -------------- | ---------------------------------------------------------- |
+| Monorepo       | `apps/api` + `apps/web`; lockfile pnpm versionado          |
+| Banco          | PostgreSQL em imagem **própria** Alpine (`infra/postgres`) |
+| ORM            | Prisma 6 em `apps/api/prisma` (User + Session)             |
+| Orquestração   | `infra/docker-compose.yaml` + `Makefile`                   |
+| Entrada HTTP   | Serviço **`nginx`** (única porta pública `8080`)           |
+| API no Compose | Sem porta publicada no host; acesso via Nginx `/api`       |
+| Config runtime | `infra/.env` (modelo: `infra/.env.example`)                |
+| Auth           | Cadastro/login/sessão (ver `06 - AUTHENTICATION.md`)       |
 
 ### Árvore relevante hoje
 
@@ -99,7 +99,7 @@ Documentação operacional completa: [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INIC
 
 ## 5. Histórico de mudanças deste documento
 
-| Data | Mudança |
-| --- | --- |
-| 14/10/2026 | Registro da fundação do monorepo |
+| Data       | Mudança                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 14/10/2026 | Registro da fundação do monorepo                                                                                           |
 | 22/11/2026 | Conteúdo alinhado à infra Inception-style em `infra/`; removidas instruções obsoletas de execução sem Docker Compose atual |

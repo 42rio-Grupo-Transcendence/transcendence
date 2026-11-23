@@ -282,16 +282,26 @@ O `OriginGuard` está registrado globalmente. Na implementação atual:
 
 As origens utilizadas pelos arquivos de configuração do repositório são:
 
-| Ambiente                 | Endereço no navegador   | Configuração da origem permitida                              |
-| ------------------------ | ----------------------- | ------------------------------------------------------------- |
+| Ambiente                 | Endereço no navegador   | Configuração da origem permitida                                   |
+| ------------------------ | ----------------------- | ------------------------------------------------------------------ |
 | React/Vite e API locais  | `http://localhost:5173` | `FRONTEND_ORIGIN` em `apps/api/.env` (ver `apps/api/.env.example`) |
-| Docker Compose com Nginx | `http://localhost:8080` | `FRONTEND_ORIGIN` em `infra/.env` (ver `infra/.env.example`) |
+| Docker Compose com Nginx | `http://localhost:8080` | `FRONTEND_ORIGIN` em `infra/.env` (ver `infra/.env.example`)       |
 
 A comparação de `Origin` é exata: protocolo, hostname e porta devem coincidir. `http://localhost:5173` e `http://127.0.0.1:5173` são origens diferentes. Usar `127.0.0.1` com a configuração de `localhost` pode permitir o `GET /auth/me`, mas bloquear o `POST /auth/refresh` com `403`.
 
 Os cookies também são associados ao hostname: um login feito em `localhost` não disponibiliza cookies em `127.0.0.1`. Cookies não são isolados por porta; aplicações nos dois endereços de `localhost` podem compartilhar cookies com o mesmo nome e caminho.
 
-O `OriginGuard` também se aplica a cadastro e login. Em chamadas manuais com `curl` ou ferramentas semelhantes, envie um `Origin` permitido, por exemplo `Origin: http://localhost:5173` no ambiente Vite. Não há configuração de CORS em `main.ts`: a integração atual usa o proxy do Vite ou o Nginx para apresentar frontend e API na mesma origem do navegador.
+O `OriginGuard` também se aplica a cadastro e login. Em chamadas manuais com `curl` ou ferramentas semelhantes, envie um `Origin` permitido:
+
+```bash
+# Stack Docker (FRONTEND_ORIGIN=http://localhost:8080)
+curl -s -X POST http://127.0.0.1:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: http://localhost:8080' \
+  -d '{"email":"admin@commonroom.local","password":"AdminPass123!"}'
+```
+
+No ambiente Vite local, use `Origin: http://localhost:5173`. Contas de demo vêm de `make seed` (ver guia / doc de Postgres+Prisma). Não há configuração de CORS em `main.ts`: a integração atual usa o proxy do Vite ou o Nginx para apresentar frontend e API na mesma origem do navegador.
 
 ## 8. Integração com React e refresh automático
 
@@ -574,9 +584,10 @@ Uma visita sem cookies pode gerar `/me` → `401` e `/refresh` → `401`; isso r
 
 ## Histórico deste documento
 
-| Data | Mudança |
-| --- | --- |
-| 16/10/2026 | Documentação inicial do fluxo de autenticação |
+| Data       | Mudança                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| 16/10/2026 | Documentação inicial do fluxo de autenticação                                                         |
 | 22/11/2026 | Seção de execução Docker alinhada a `infra/.env`, host `postgres`, `make up` e Nginx em `infra/nginx` |
+| 22/11/2026 | Exemplo `curl` de login com `Origin` no Compose (`:8080`) e referência ao seed                        |
 
 **Manutenção:** atualizar este documento quando mudarem os contratos HTTP, as regras de sessão, os cookies, as variáveis de ambiente ou o fluxo do frontend. Usar exemplos sem segredos nem tokens reais.

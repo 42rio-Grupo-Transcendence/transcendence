@@ -27,10 +27,10 @@ Objetivos:
 
 ## 2. Dev local vs imagem Nginx
 
-| Modo | Como | Entrada |
-| --- | --- | --- |
-| Desenvolvimento | `pnpm dev:web` (+ API local ou Compose parcial) | Vite em `5173`, proxy do Vite |
-| Integrado / demo | `make up` | Nginx em `8080` |
+| Modo             | Como                                            | Entrada                       |
+| ---------------- | ----------------------------------------------- | ----------------------------- |
+| Desenvolvimento  | `pnpm dev:web` (+ API local ou Compose parcial) | Vite em `5173`, proxy do Vite |
+| Integrado / demo | `make up`                                       | Nginx em `8080`               |
 
 Script de build em `apps/web/package.json`: `"build": "tsc -b && vite build"`.
 
@@ -86,10 +86,10 @@ server {
 }
 ```
 
-| Diretiva | Função |
-| --- | --- |
-| `try_files ... /index.html` | SPA: deep links não viram 404 no refresh |
-| `proxy_pass http://api:3000` | DNS Compose resolve o serviço `api` |
+| Diretiva                       | Função                                                            |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `try_files ... /index.html`    | SPA: deep links não viram 404 no refresh                          |
+| `proxy_pass http://api:3000`   | DNS Compose resolve o serviço `api`                               |
 | Sem `/` no fim do `proxy_pass` | Preserva o path `/api/...` para o Nest (`setGlobalPrefix('api')`) |
 
 **`docker run` isolado do Nginx:** com hostname `api` fixo na conf, o Nginx pode falhar no start (`host not found in upstream`) se o serviço `api` não existir na rede. No Compose isso não ocorre. Teste canônico: `make up` / `make test-nginx`.
@@ -128,19 +128,19 @@ curl -s http://localhost:8080/api/health
 
 ## 8. Troubleshooting
 
-| Sintoma | Causa comum | Ação |
-| --- | --- | --- |
-| Build: `Cannot read file tsconfig.json` | `apps/web` ignorado no `.dockerignore` | Remover exclusão de `apps/web` no ignore da raiz |
-| `host not found in upstream "api"` | Nginx sem serviço `api` na rede | Usar Compose (`make up`), não só `docker run` do nginx |
-| `502` em `/api` | API ainda migrando / fora | `make logs` / logs do serviço `api` |
-| 404 no F5 de rota React | `try_files` ausente | Conferir `infra/nginx/conf/nginx.conf` |
-| Conf Nginx antiga | Cache de imagem | `make rebuild` |
+| Sintoma                                 | Causa comum                            | Ação                                                   |
+| --------------------------------------- | -------------------------------------- | ------------------------------------------------------ |
+| Build: `Cannot read file tsconfig.json` | `apps/web` ignorado no `.dockerignore` | Remover exclusão de `apps/web` no ignore da raiz       |
+| `host not found in upstream "api"`      | Nginx sem serviço `api` na rede        | Usar Compose (`make up`), não só `docker run` do nginx |
+| `502` em `/api`                         | API ainda migrando / fora              | `make logs` / logs do serviço `api`                    |
+| 404 no F5 de rota React                 | `try_files` ausente                    | Conferir `infra/nginx/conf/nginx.conf`                 |
+| Conf Nginx antiga                       | Cache de imagem                        | `make rebuild`                                         |
 
 ---
 
 ## Histórico deste documento
 
-| Data | Mudança |
-| --- | --- |
-| (versão anterior) | `apps/web/Dockerfile` + `FROM nginx:alpine` + serviço `web` |
-| 22/11/2026 | Reescrito para `infra/nginx`, Alpine + `apk add nginx`, única porta pública |
+| Data              | Mudança                                                                     |
+| ----------------- | --------------------------------------------------------------------------- |
+| (versão anterior) | `apps/web/Dockerfile` + `FROM nginx:alpine` + serviço `web`                 |
+| 22/11/2026        | Reescrito para `infra/nginx`, Alpine + `apk add nginx`, única porta pública |

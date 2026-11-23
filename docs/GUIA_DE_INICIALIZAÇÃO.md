@@ -1,6 +1,8 @@
 # CommonRoom — Guia de inicialização
 
-> **Fonte da verdade** para subir o projeto. A orquestração vigente está em `infra/`.
+> **Fonte da verdade** para subir o projeto. A orquestração vigente está em `infra/`.  
+> **Última atualização:** 22/11/2026  
+> Contribuição (branches, PR, CODEOWNERS): [`CONTRIBUTING.md`](../CONTRIBUTING.md)
 
 ## 1. Visão geral da arquitetura
 
@@ -32,7 +34,7 @@ Dentro da rede Compose:
 ```text
 .
 ├── apps/
-│   ├── api/                 # NestJS, Prisma, migrations
+│   ├── api/                 # NestJS, Prisma, migrations, seed
 │   └── web/                 # React (código; build na imagem nginx)
 ├── infra/
 │   ├── docker-compose.yaml
@@ -45,6 +47,8 @@ Dentro da rede Compose:
 │       ├── Dockerfile
 │       ├── .dockerignore
 │       └── tools/entrypoint.sh
+├── .github/                 # PR/Issue templates, CODEOWNERS, workflows
+├── CONTRIBUTING.md
 ├── Makefile
 ├── package.json
 ├── pnpm-lock.yaml
@@ -146,7 +150,26 @@ make logs
 
 Os containers `commonroom-postgres`, `commonroom-api` e `commonroom-nginx` devem estar em execução; o Postgres deve ficar `healthy`.
 
-### Passo 5 — Acessar e testar
+### Passo 5 — Seed de usuários de demonstração (opcional, recomendado)
+
+As migrations sobem com a API; os **dados** de demo não. Com a stack no ar:
+
+```bash
+make seed
+```
+
+Contas (plaintext só no seed; hash Argon2id no banco):
+
+| username | email                    | password        |
+| -------- | ------------------------ | --------------- |
+| `admin`  | `admin@commonroom.local` | `AdminPass123!` |
+| `demo`   | `demo@commonroom.local`  | `DemoPass1234!` |
+
+Detalhes e troubleshooting: [`02 - INFRA_DOCKER_POSTGRES_PRISMA.md`](02%20-%20INFRA_DOCKER_POSTGRES_PRISMA.md).
+
+Se alterou o ficheiro de seed e o container já existia: `make rebuild` e depois `make seed` de novo.
+
+### Passo 6 — Acessar e testar
 
 **http://localhost:8080**
 
@@ -160,7 +183,18 @@ Resposta esperada:
 { "status": "ok", "service": "commonroom-api" }
 ```
 
-Ou:
+Login com usuário do seed (envie `Origin` igual a `FRONTEND_ORIGIN`):
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: http://localhost:8080' \
+  -d '{"email":"admin@commonroom.local","password":"AdminPass123!"}'
+```
+
+Esperado: `200` com `{ "user": { ... } }` e cookies `access_token` / `refresh_token`.
+
+Ou smoke da infra:
 
 ```bash
 make test
@@ -188,12 +222,12 @@ ports:
   - '127.0.0.1:5432:5432'
 ```
 
-| Campo    | Valor                                      |
-| -------- | ------------------------------------------ |
-| Host     | `127.0.0.1`                                |
-| Porta    | `5432`                                     |
-| Database | valor de `POSTGRES_DB`                     |
-| User     | valor de `POSTGRES_USER`                   |
+| Campo    | Valor                                        |
+| -------- | -------------------------------------------- |
+| Host     | `127.0.0.1`                                  |
+| Porta    | `5432`                                       |
+| Database | valor de `POSTGRES_DB`                       |
+| User     | valor de `POSTGRES_USER`                     |
 | Password | valor de `POSTGRES_PASSWORD` em `infra/.env` |
 
 Isso é um desvio consciente; não é o desenho padrão de avaliação.
@@ -202,17 +236,18 @@ Isso é um desvio consciente; não é o desenho padrão de avaliação.
 
 ## 5. Comandos úteis
 
-| Objetivo                         | Makefile        | Compose (raiz do repo) |
-| -------------------------------- | --------------- | ---------------------- |
-| Subir com build                  | `make up`       | `... up -d --build`    |
-| Parar e remover containers       | `make down`     | `... down`             |
-| Ver estado                       | `make ps`       | `... ps`               |
-| Logs                             | `make logs`     | `... logs -f`          |
-| Smoke tests                      | `make test`     | —                      |
-| Rebuild forçado                  | `make rebuild`  | `... up -d --build --force-recreate` |
-| Limpar containers/rede           | `make clean`    | `... down --remove-orphans` |
-| Limpar + volumes + imagens proj. | `make fclean`   | cuidado: apaga dados   |
-| Recriar do zero                  | `make re`       | `fclean` + `up`        |
+| Objetivo                         | Makefile       | Compose (raiz do repo)                                         |
+| -------------------------------- | -------------- | -------------------------------------------------------------- |
+| Subir com build                  | `make up`      | `... up -d --build`                                            |
+| Seed (users demo)                | `make seed`    | `... exec -T api pnpm --dir /app/apps/api exec prisma db seed` |
+| Parar e remover containers       | `make down`    | `... down`                                                     |
+| Ver estado                       | `make ps`      | `... ps`                                                       |
+| Logs                             | `make logs`    | `... logs -f`                                                  |
+| Smoke tests                      | `make test`    | —                                                              |
+| Rebuild forçado                  | `make rebuild` | `... up -d --build --force-recreate`                           |
+| Limpar containers/rede           | `make clean`   | `... down --remove-orphans`                                    |
+| Limpar + volumes + imagens proj. | `make fclean`  | cuidado: apaga dados                                           |
+| Recriar do zero                  | `make re`      | `fclean` + `up`                                                |
 
 O prefixo Compose completo é:
 
@@ -224,7 +259,7 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 
 ---
 
-## 6. Banco e migrations do Prisma
+## 6. Banco, migrations e seed do Prisma
 
 Ao iniciar o container da API:
 
@@ -233,6 +268,12 @@ pnpm exec prisma migrate deploy && exec node dist/main.js
 ```
 
 As migrations versionadas em `apps/api/prisma/migrations` são aplicadas antes do NestJS. Na primeira subida via Compose não é necessário rodar migrate na mão.
+
+O seed (`apps/api/prisma/seed.ts`) **não** entra nesse start. Depois da stack saudável:
+
+```bash
+make seed
+```
 
 > A senha do Postgres é definida na **primeira** inicialização do volume. Mudar `POSTGRES_PASSWORD` depois não altera sozinha a senha de um volume já existente.
 
@@ -317,3 +358,7 @@ Esperado no desenho padrão: essas portas **não** são publicadas. Use `http://
 ### Mudei a senha no `.env` e a conexão falhou
 
 A senha do volume persistente não muda sozinha. Alinhe credenciais ou, só se aceitar perder dados, `make fclean` e suba de novo.
+
+### Login / POST retorna `403` com `Origin required`
+
+O `OriginGuard` exige header `Origin` igual a `FRONTEND_ORIGIN` (no Compose: `http://localhost:8080`) em métodos que modificam dados. Em `curl`, envie `-H 'Origin: http://localhost:8080'`. Ver [`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md).
