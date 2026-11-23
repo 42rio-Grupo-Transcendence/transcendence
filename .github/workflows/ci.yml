@@ -64,3 +64,21 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  docker-images:
+    name: Docker images
+    runs-on: ubuntu-24.04
+    needs: quality
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build postgres image
+        run: docker build -f infra/postgres/Dockerfile -t commonroom-postgres:ci infra/postgres
+
+      - name: Build api image
+        run: docker build -f infra/api/Dockerfile -t commonroom-api:ci .
+
+      - name: Build nginx image
+        run: docker build -f infra/nginx/Dockerfile -t commonroom-nginx:ci .
