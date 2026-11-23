@@ -19,7 +19,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: ci
-          POSTGRES_PASSWWORD: ci
+          POSTGRES_PASSWORD: ci
           POSTGRES_DB: commonroom
         ports:
           - 5432:5432
