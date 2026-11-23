@@ -1,8 +1,8 @@
 # CommonRoom — Guia de inicialização
 
 > **Fonte da verdade** para subir o projeto. A orquestração vigente está em `infra/`.  
-> **Última atualização:** 22/11/2026  
-> Contribuição (branches, PR, CODEOWNERS): [`CONTRIBUTING.md`](../CONTRIBUTING.md)
+> **Última atualização:** 23/11/2026  
+> Contribuição: [`CONTRIBUTING.md`](../CONTRIBUTING.md) · CI: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md)
 
 ## 1. Visão geral da arquitetura
 
@@ -48,6 +48,7 @@ Dentro da rede Compose:
 │       ├── .dockerignore
 │       └── tools/entrypoint.sh
 ├── .github/                 # PR/Issue templates, CODEOWNERS, workflows
+├── docs/                    # Guias (inclui CI em 07 - CI_GITHUB_ACTIONS.md)
 ├── CONTRIBUTING.md
 ├── Makefile
 ├── package.json
@@ -259,7 +260,24 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 
 ---
 
-## 6. Banco, migrations e seed do Prisma
+## 6. CI (GitHub Actions)
+
+Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — job **Quality**.
+
+Em todo PR/push para `main` ou `homolog` a CI roda: install com lockfile, format, lint, `prisma generate`, **`prisma migrate deploy` num Postgres de serviço**, build e testes.
+
+A CI **não** faz `docker build` das imagens do projeto a cada execução (de propósito: builds de imagem são pesados e o time valida Docker localmente com `make build` / `make up` / `make rebuild`). Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
+
+Antes de abrir PR que mexe em `infra/`, rode localmente:
+
+```bash
+make build   # ou make up / make rebuild
+make test
+```
+
+---
+
+## 7. Banco, migrations e seed do Prisma
 
 Ao iniciar o container da API:
 
@@ -279,7 +297,7 @@ make seed
 
 ---
 
-## 7. Desenvolvimento local com pnpm
+## 8. Desenvolvimento local com pnpm
 
 Para hot-reload de API/web no host, com o banco ainda no Docker, é preciso **publicar temporariamente** a porta do Postgres (seção 4, opção B) ou usar outro fluxo acordado pela equipe.
 
@@ -317,7 +335,7 @@ Evite misturar `make up` (api+nginx) com `pnpm dev:*` nos mesmos endereços sem 
 
 ---
 
-## 8. Solução de problemas
+## 9. Solução de problemas
 
 ### Falta `infra/.env`
 

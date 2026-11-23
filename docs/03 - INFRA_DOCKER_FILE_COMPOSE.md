@@ -1,8 +1,9 @@
 # CommonRoom — Dockerfiles e Compose (API + Postgres + Nginx)
 
-**Última atualização:** 22/11/2026  
+**Última atualização:** 23/11/2026  
 **Escopo:** Como as imagens são construídas e orquestradas no layout estilo Inception em `infra/`.  
-**Operação:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) · `Makefile`
+**Operação:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) · `Makefile`  
+**CI:** [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md) (o pipeline **não** faz `docker build` a cada execução)
 
 ---
 
@@ -122,7 +123,21 @@ Esperado: `{"status":"ok","service":"commonroom-api"}`.
 
 ---
 
-## 8. O que mudou em relação à versão antiga
+## 8. CI vs build local das imagens
+
+A CI (job **Quality**) valida código, migrations e testes. **Não** reconstrói `commonroom-postgres`, `commonroom-api` nem `commonroom-nginx` em todo pipeline — builds de imagem são caros e o time optou por validá-los no fluxo local:
+
+```bash
+make build
+make up
+make test
+```
+
+Em PRs que alteram Dockerfiles, Compose ou entrypoints, o autor deve registrar no PR que rodou esses comandos (ver `CONTRIBUTING.md`).
+
+---
+
+## 9. O que mudou em relação à versão antiga
 
 | Antes                                  | Agora                                        |
 | -------------------------------------- | -------------------------------------------- |
@@ -141,3 +156,4 @@ Esperado: `{"status":"ok","service":"commonroom-api"}`.
 | ----------------- | ---------------------------------------------------------------------------- |
 | (versão anterior) | API+db com portas 3001/5432; Dockerfile em `apps/api`                        |
 | 22/11/2026        | Reescrito para o layout `infra/` completo com Nginx como única porta pública |
+| 23/11/2026        | Nota: build de imagens fica no fluxo local; CI não rebuilda a cada pipeline  |

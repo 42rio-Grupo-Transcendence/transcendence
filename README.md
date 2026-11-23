@@ -42,21 +42,20 @@ Create a coherent multi-user social experience that connects:
 
 The project is in **M0 — Definitions & Foundation**.
 
-Already in place under `infra/` (Inception-style layout):
+Já em funcionamento (base M0 / E0):
 
-- One Dockerfile per service: `postgres`, `api`, `nginx`
-- Docker Compose with internal network; Nginx is the only published port (`8080`)
-- `Makefile` for `up` / `down` / `test` / `seed` / checks
-- Runtime config via `infra/.env` (see `infra/.env.example`)
-- Idempotent Prisma seed (`apps/api/prisma/seed.ts` → `make seed`)
-- Contribution basics: [`CONTRIBUTING.md`](CONTRIBUTING.md), PR/Issue templates, `.github/CODEOWNERS`
+- Um Dockerfile por serviço em `infra/`: `postgres`, `api`, `nginx`
+- Docker Compose com rede interna; Nginx é a única porta publicada (`8080`)
+- `Makefile` com `up` / `down` / `test` / `seed` / checks
+- Config em `infra/.env` (modelo: `infra/.env.example`)
+- Seed Prisma idempotente (`make seed`)
+- Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue, `CODEOWNERS`
+- CI: workflow único [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (job **Quality**: format, lint, migrate em Postgres de serviço, build, test). Detalhes em [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). Builds de imagem Docker **não** rodam em todo pipeline — validar com `make build` / `make up` localmente.
 
-Still open on E0: fuller CI gates, branch protection on GitHub (settings), backup/restore runbooks, and remaining DoD items.
+Ainda aberto no E0: proteção de branch no GitHub (Settings), runbooks de backup/restore e demais itens do DoD.
 
-Product work (E1+) continues in parallel where the foundation already allows it.
-
-Canonical local runbook: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
-How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Guia local: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
+Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Team Information
 
@@ -320,6 +319,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Current phase:** M0 — Definitions & Foundation (infra Docker + seed + contribution templates)  
-**Next on E0:** CI hardening, GitHub branch protection, backup/restore  
-**Target delivery:** Mid-November 2026
+**Fase atual:** M0 — Definições e fundação (infra Docker + seed + contribuição + CI Quality)  
+**Próximo no E0:** proteção de branch no GitHub, backup/restore  
+**Entrega alvo:** meados de novembro/2026

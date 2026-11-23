@@ -16,6 +16,7 @@ Closes #
 
 - [ ] `make up` / stack sobe
 - [ ] `make test`
+- [ ] `make build` / `make rebuild` (se mexeu em Docker/infra)
 - [ ] `make seed` (se aplicável)
 - [ ] Login/API smoke (se aplicável)
 - [ ] Outro:

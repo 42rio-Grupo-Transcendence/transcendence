@@ -1,9 +1,10 @@
 # CommonRoom — Migrations do Prisma na inicialização do container
 
-**Última atualização:** 22/11/2026  
+**Última atualização:** 23/11/2026  
 **Objetivo:** Explicar por que e como `prisma migrate deploy` roda antes do NestJS no container da API.  
 **Dockerfile:** `infra/api/Dockerfile`  
-**Operação:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)
+**Operação:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)  
+**CI:** o job Quality também corre `migrate deploy` contra um Postgres de serviço — [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md)
 
 ---
 
@@ -129,3 +130,4 @@ Não use `postgres:17` como referência obrigatória da documentação vigente: 
 | (versão anterior) | Referências a `apps/api/Dockerfile`, serviço `db`, `postgres:17`   |
 | 22/11/2026        | Alinhado a `infra/api/Dockerfile`, host `postgres` e Compose atual |
 | 22/11/2026        | Distinção migrate vs seed (`make seed` / `prisma db seed`)         |
+| 23/11/2026        | Referência à CI (migrate deploy no job Quality)                    |
