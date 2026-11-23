@@ -11,6 +11,24 @@ jobs:
     name: Quality
     runs-on: ubuntu-24.04
 
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/commonroom
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWWORD: ci
+          POSTGRES_DB: commonroom
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d commonroom"
+          --health-interval 5s
+          --health-timeout: 5s
+          --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,9 +54,10 @@ jobs:
         run: pnpm lint
 
       - name: Generate Prisma Client
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/commonroom
         run: pnpm --filter api exec prisma generate
+
+      - name: Apply Prisma migrations
+        run: pnpm --filter api exec prisma migrate deploy
 
       - name: Build
         run: pnpm build
