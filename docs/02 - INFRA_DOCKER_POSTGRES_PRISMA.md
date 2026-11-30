@@ -1,6 +1,6 @@
 # CommonRoom — PostgreSQL, Prisma e rede Docker
 
-**Última atualização:** 22/11/2026  
+**Última atualização:** 30/11/2026  
 **Objetivo:** Descrever a camada de banco no desenho atual (imagem Postgres própria + Prisma + Compose em `infra/`).  
 **Operação do dia a dia:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)
 
@@ -88,7 +88,7 @@ Trecho relevante de `infra/docker-compose.yaml`:
 2. Se não existir `PG_VERSION` no data dir → `initdb`, cria role/database, ajusta `listen_addresses` e `pg_hba`.
 3. Se o volume já tiver cluster → só sobe o servidor (`exec postgres -D ...`).
 
-Assim o volume **persiste** dados entre `make down` / `make up`.
+Assim o volume **persiste** dados entre `make down` / `make up`. Persistência local **não** substitui backup: `make fclean` apaga o volume.
 
 ---
 
@@ -169,12 +169,35 @@ curl -s -X POST http://127.0.0.1:8080/api/auth/login \
 ## 7. Operação
 
 ```bash
+make help               # lista alvos
 make up                 # sobe postgres + api + nginx
 make seed               # popula users de demo (após stack no ar)
+make backup             # pg_dump → backups/*.sql (gitignored)
+make restore FILE=backups/ficheiro.sql
 make test-postgres      # pg_isready + SELECT 1
 make logs               # logs de todos
 make down               # para containers; mantém volume
 ```
+
+### Volume vs backup
+
+| | Volume `commonroom_postgres_data` | `make backup` (`pg_dump`) |
+| --- | --- | --- |
+| O que é | Data directory do Postgres no Docker | Ficheiro SQL no host |
+| Sobrevive a `make down` | Sim | Sim (está em `backups/`) |
+| Sobrevive a `make fclean` | **Não** | Sim, se copiares o `.sql` para fora |
+| Porta 5432 no host | Não (dump via `exec` no container) | — |
+
+O restore é destrutivo: o dump gerado com `--clean` dá `DROP`/`CREATE`. O alvo `make restore` pára a API durante o `psql`.
+
+### Health da API e o banco
+
+`GET /api/health` (via Nginx, sem `Origin`) corre `SELECT 1` no Postgres:
+
+- `200` — `{ "status": "ok", "service": "commonroom-api", "database": "up" }`
+- `503` — `{ "status": "error", "service": "commonroom-api", "database": "down" }` se a query falhar
+
+Isto é readiness mínimo (processo + BD), não só liveness do Nest.
 
 Acesso `psql` **sem** publicar porta:
 
@@ -193,6 +216,8 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 | Senha inválida após mudar `.env`               | Volume antigo mantém a senha da 1ª init; alinhar credenciais ou aceitar `make fclean` (apaga dados) |
 | `make seed` não acha o script / seed antigo    | Imagem `api` desatualizada → `make rebuild` e seed de novo                                          |
 | Login seed retorna `403 Origin required`       | Enviar header `Origin` igual a `FRONTEND_ORIGIN` (ver guia / `06 - AUTHENTICATION.md`)              |
+| `/api/health` com `503` / `database: down`     | Postgres parado, unhealthy, ou `DATABASE_URL`; ver `make ps` e logs da API                          |
+| Restore sem `FILE=`                            | Uso: `make restore FILE=backups/ficheiro.sql`                                                       |
 | Precisa de DBeaver                             | Expor `5432` só temporariamente no Compose (desvio; ver guia)                                       |
 
 ---
@@ -204,3 +229,4 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 | (versão anterior) | Compose com `image: postgres:17` e porta `5432` no host                                           |
 | 22/11/2026        | Reescrito para Postgres Alpine em `infra/postgres`, hostname `postgres`, sem porta pública padrão |
 | 22/11/2026        | Seed idempotente (`prisma/seed.ts`, `make seed`), contas demo e smoke de login com `Origin`       |
+| 30/11/2026        | Backup/restore (`make backup` / `make restore FILE=`), volume ≠ dump; health com `database`       |

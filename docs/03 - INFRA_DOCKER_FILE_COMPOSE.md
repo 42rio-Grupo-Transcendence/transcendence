@@ -119,7 +119,7 @@ make test           # postgres + /api/health + nginx -t e GET /
 curl -s http://localhost:8080/api/health
 ```
 
-Esperado: `{"status":"ok","service":"commonroom-api"}`.
+Esperado: `{"status":"ok","service":"commonroom-api","database":"up"}` (o health consulta o Postgres).
 
 ---
 
@@ -157,3 +157,4 @@ Em PRs que alteram Dockerfiles, Compose ou entrypoints, o autor deve registrar n
 | (versão anterior) | API+db com portas 3001/5432; Dockerfile em `apps/api`                        |
 | 22/11/2026        | Reescrito para o layout `infra/` completo com Nginx como única porta pública |
 | 23/11/2026        | Nota: build de imagens fica no fluxo local; CI não rebuilda a cada pipeline  |
+| 30/11/2026        | Resposta de `/api/health` inclui `database`                                  |

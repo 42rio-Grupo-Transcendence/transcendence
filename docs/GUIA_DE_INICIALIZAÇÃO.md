@@ -1,7 +1,7 @@
 # CommonRoom — Guia de inicialização
 
 > **Fonte da verdade** para subir o projeto. A orquestração vigente está em `infra/`.  
-> **Última atualização:** 23/11/2026  
+> **Última atualização:** 30/11/2026  
 > Contribuição: [`CONTRIBUTING.md`](../CONTRIBUTING.md) · CI: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md)
 
 ## 1. Visão geral da arquitetura
@@ -181,8 +181,10 @@ curl -s http://localhost:8080/api/health
 Resposta esperada:
 
 ```json
-{ "status": "ok", "service": "commonroom-api" }
+{ "status": "ok", "service": "commonroom-api", "database": "up" }
 ```
+
+O health faz `SELECT 1` no Postgres. Se o banco estiver inacessível, a API responde **503** com `"status": "error"` e `"database": "down"` (já não é só “o processo Nest está vivo”).
 
 Login com usuário do seed (envie `Origin` igual a `FRONTEND_ORIGIN`):
 
@@ -237,10 +239,19 @@ Isso é um desvio consciente; não é o desenho padrão de avaliação.
 
 ## 5. Comandos úteis
 
+Lista completa no terminal:
+
+```bash
+make help
+```
+
 | Objetivo                         | Makefile       | Compose (raiz do repo)                                         |
 | -------------------------------- | -------------- | -------------------------------------------------------------- |
+| Ajuda dos alvos                  | `make help`    | —                                                              |
 | Subir com build                  | `make up`      | `... up -d --build`                                            |
 | Seed (users demo)                | `make seed`    | `... exec -T api pnpm --dir /app/apps/api exec prisma db seed` |
+| Backup lógico (`pg_dump`)        | `make backup`  | ver secção 7.1                                                 |
+| Restore (destrutivo)             | `make restore FILE=backups/….sql` | ver secção 7.1                          |
 | Parar e remover containers       | `make down`    | `... down`                                                     |
 | Ver estado                       | `make ps`      | `... ps`                                                       |
 | Logs                             | `make logs`    | `... logs -f`                                                  |
@@ -292,6 +303,28 @@ O seed (`apps/api/prisma/seed.ts`) **não** entra nesse start. Depois da stack s
 ```bash
 make seed
 ```
+
+### 7.1 Backup e restore
+
+O volume Docker (`commonroom_postgres_data`) **persiste** dados entre `make down` / `make up`. **Não** é um backup: `make fclean` apaga o volume.
+
+Backup lógico (`pg_dump` **dentro** do container postgres; a porta 5432 não está no host):
+
+```bash
+make backup
+# opcional, nome fixo:
+make backup BACKUP_FILE=backups/antes-da-demo.sql
+```
+
+Os ficheiros ficam em `backups/` (pasta gitignored; não versione dumps).
+
+Restore (reconstitui o snapshot do `.sql`; **destrutivo** para o estado atual). Pára a API, corre `psql`, volta a subir a API:
+
+```bash
+make restore FILE=backups/commonroom-AAAAMMDD-HHMMSS.sql
+```
+
+`FILE=` é obrigatório — não confundir com `BACKUP_FILE` (destino do dump).
 
 > A senha do Postgres é definida na **primeira** inicialização do volume. Mudar `POSTGRES_PASSWORD` depois não altera sozinha a senha de um volume já existente.
 
@@ -367,7 +400,8 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 curl -i http://localhost:8080/api/health
 ```
 
-`502` costuma indicar API ainda subindo ou fora do ar.
+`502` costuma indicar API ainda subindo ou fora do ar.  
+`503` com `"database":"down"` indica API no ar mas Postgres inacessível (ou a query de health falhou).
 
 ### `localhost:3000` / `localhost:5432` não respondem
 
