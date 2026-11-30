@@ -22,7 +22,7 @@ endif
 
 .PHONY: help all up down start stop restart build rebuild clean fclean re ps logs check \
 	check-compose check-env check-no-latest check-dockerfiles check-image-tags \
-	test test-postgres test-api test-nginx seed backup restore
+	test test-postgres test-api test-nginx seed backup restore format format-check prepush
 
 help: ## Mostra esta ajuda
 	@echo "CommonRoom — make <alvo>"
@@ -166,3 +166,19 @@ restore: check-compose check-env ## Repõe dump: make restore FILE=backups/xxx.s
 	@echo "==> Starting api..."
 	@$(COMPOSE_RUN) start api
 	@echo "Restore: OK"
+
+format: ## Aplica Prettier em todo o repo
+	@echo "==> Formatting..."
+	@pnpm format
+	@echo "Format: OK"
+
+format-check: ## Só verifica (não altera arquivos) — igual à CI
+	@echo "==> Checking format..."
+	@pnpm format:check
+	@echo "Format check: OK"
+
+# Qualidade local antes do push (ajuste ao que a CI exige)
+prepush: format-check ## Gates antes do git push
+	@echo "==> Lint..."
+	@pnpm lint
+	@echo "Prepush: OK"

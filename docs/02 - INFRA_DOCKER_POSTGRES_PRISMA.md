@@ -181,12 +181,12 @@ make down               # para containers; mantém volume
 
 ### Volume vs backup
 
-| | Volume `commonroom_postgres_data` | `make backup` (`pg_dump`) |
-| --- | --- | --- |
-| O que é | Data directory do Postgres no Docker | Ficheiro SQL no host |
-| Sobrevive a `make down` | Sim | Sim (está em `backups/`) |
-| Sobrevive a `make fclean` | **Não** | Sim, se copiares o `.sql` para fora |
-| Porta 5432 no host | Não (dump via `exec` no container) | — |
+|                           | Volume `commonroom_postgres_data`    | `make backup` (`pg_dump`)           |
+| ------------------------- | ------------------------------------ | ----------------------------------- |
+| O que é                   | Data directory do Postgres no Docker | Ficheiro SQL no host                |
+| Sobrevive a `make down`   | Sim                                  | Sim (está em `backups/`)            |
+| Sobrevive a `make fclean` | **Não**                              | Sim, se copiares o `.sql` para fora |
+| Porta 5432 no host        | Não (dump via `exec` no container)   | —                                   |
 
 O restore é destrutivo: o dump gerado com `--clean` dá `DROP`/`CREATE`. O alvo `make restore` pára a API durante o `psql`.
 

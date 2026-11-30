@@ -245,21 +245,21 @@ Lista completa no terminal:
 make help
 ```
 
-| Objetivo                         | Makefile       | Compose (raiz do repo)                                         |
-| -------------------------------- | -------------- | -------------------------------------------------------------- |
-| Ajuda dos alvos                  | `make help`    | —                                                              |
-| Subir com build                  | `make up`      | `... up -d --build`                                            |
-| Seed (users demo)                | `make seed`    | `... exec -T api pnpm --dir /app/apps/api exec prisma db seed` |
-| Backup lógico (`pg_dump`)        | `make backup`  | ver secção 7.1                                                 |
-| Restore (destrutivo)             | `make restore FILE=backups/….sql` | ver secção 7.1                          |
-| Parar e remover containers       | `make down`    | `... down`                                                     |
-| Ver estado                       | `make ps`      | `... ps`                                                       |
-| Logs                             | `make logs`    | `... logs -f`                                                  |
-| Smoke tests                      | `make test`    | —                                                              |
-| Rebuild forçado                  | `make rebuild` | `... up -d --build --force-recreate`                           |
-| Limpar containers/rede           | `make clean`   | `... down --remove-orphans`                                    |
-| Limpar + volumes + imagens proj. | `make fclean`  | cuidado: apaga dados                                           |
-| Recriar do zero                  | `make re`      | `fclean` + `up`                                                |
+| Objetivo                         | Makefile                          | Compose (raiz do repo)                                         |
+| -------------------------------- | --------------------------------- | -------------------------------------------------------------- |
+| Ajuda dos alvos                  | `make help`                       | —                                                              |
+| Subir com build                  | `make up`                         | `... up -d --build`                                            |
+| Seed (users demo)                | `make seed`                       | `... exec -T api pnpm --dir /app/apps/api exec prisma db seed` |
+| Backup lógico (`pg_dump`)        | `make backup`                     | ver secção 7.1                                                 |
+| Restore (destrutivo)             | `make restore FILE=backups/….sql` | ver secção 7.1                                                 |
+| Parar e remover containers       | `make down`                       | `... down`                                                     |
+| Ver estado                       | `make ps`                         | `... ps`                                                       |
+| Logs                             | `make logs`                       | `... logs -f`                                                  |
+| Smoke tests                      | `make test`                       | —                                                              |
+| Rebuild forçado                  | `make rebuild`                    | `... up -d --build --force-recreate`                           |
+| Limpar containers/rede           | `make clean`                      | `... down --remove-orphans`                                    |
+| Limpar + volumes + imagens proj. | `make fclean`                     | cuidado: apaga dados                                           |
+| Recriar do zero                  | `make re`                         | `fclean` + `up`                                                |
 
 O prefixo Compose completo é:
 
