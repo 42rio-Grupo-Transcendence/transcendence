@@ -14,7 +14,7 @@ endif
 
 .PHONY: all up down start stop restart build rebuild clean fclean re ps logs check \
 	check-compose check-env check-no-latest check-dockerfiles check-image-tags \
-	test test-postgres test-api test-nginx seed
+	test test-postgres test-api test-nginx seed backup restore
 
 all: up
 
@@ -110,3 +110,27 @@ seed: check-compose
 	@$(COMPOSE_RUN) exec -T api \
 		pnpm --dir /app/apps/api exec prisma db seed
 	@echo "Seed: OK"
+
+BACKUP_DIR ?= backups
+BACKUP_FILE ?= $(BACKUP_DIR)/commonroom-$(shell date +%Y%m%d-%H%M%S).sql
+
+backup: check-compose check-env
+	@mkdir -p $(BACKUP_DIR)
+	@echo "==> Dumping database to $(BACKUP_FILE)..."
+	@$(COMPOSE_RUN) exec -T postgres \
+		pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --clean --if-exists \
+		> $(BACKUP_FILE)
+	@echo "Backup: $(BACKUP_FILE)"
+
+restore: check-compose check-env
+	@test -n "$(FILE)" || (echo 'ERROR: usage: make restore FILE=backups/ficheiro.sql' && exit 1)
+	@test -f "$(FILE)" || (echo "ERROR: file not found: $(FILE)" && exit 1)
+	@echo "==> Stopping api..."
+	@$(COMPOSE_RUN) stop api
+	@echo "==> Restoring $(FILE)..."
+	@$(COMPOSE_RUN) exec -T postgres \
+		psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" \
+		< $(FILE)
+	@echo "==> Starting api..."
+	@$(COMPOSE_RUN) start api
+	@echo "Restore: OK"
