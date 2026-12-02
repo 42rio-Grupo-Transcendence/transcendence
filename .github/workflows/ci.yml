@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main, homolog]
+  pull_request:
+    branches: [main, homolog]
+
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-24.04
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/commonroom
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: commonroom
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d commonroom"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.34.7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Generate Prisma Client
+        run: pnpm --filter api exec prisma generate
+
+      - name: Apply Prisma migrations
+        run: pnpm --filter api exec prisma migrate deploy
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+  docker-images:
+    name: Docker images
+    runs-on: ubuntu-24.04
+    needs: quality
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build postgres image
+        run: docker build -f infra/postgres/Dockerfile -t commonroom-postgres:ci infra/postgres
+
+      - name: Build api image
+        run: docker build -f infra/api/Dockerfile -t commonroom-api:ci .
+
+      - name: Build nginx image
+        run: docker build -f infra/nginx/Dockerfile -t commonroom-nginx:ci .
