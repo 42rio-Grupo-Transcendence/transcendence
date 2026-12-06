@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, homolog]
+    branches: [main, homolog, feat/infra]
   pull_request:
     branches: [main, homolog]
 
