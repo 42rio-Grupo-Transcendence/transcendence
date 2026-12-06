@@ -51,8 +51,10 @@ Já em funcionamento (base M0 / E0):
 - Seed Prisma idempotente (`make seed`)
 - Backup/restore lógico (`make backup`, `make restore FILE=…`; dumps em `backups/`, gitignored)
 - `GET /api/health` consulta o Postgres (`database: up` ou 503 se down)
-- Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue, `CODEOWNERS`
-- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (inclui typecheck); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). O push ao GHCR depende de `packages: write` no token da org (ainda por validar).
+- Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue (`task` e `bug`), `CODEOWNERS`
+- Node 24 pinado em `.nvmrc`
+- Contratos partilhados: `packages/contracts` (`AuthUser` = `id`, `username`, `email`)
+- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). O push ao GHCR depende de `packages: write` no token da org (ainda por validar).
 - Homolog (esqueleto): `infra/docker-compose.homolog.yaml` + `make homolog-up` (pull por SHA, sem build). Smoke/`docker pull` reais aguardam o registry.
 
 Ainda aberto no E0: validar GHCR (permissão packages), smoke de homolog com pull, host F05, e demais itens do DoD.

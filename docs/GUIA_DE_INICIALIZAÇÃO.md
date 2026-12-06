@@ -80,7 +80,7 @@ docker info
 
 ### Para desenvolvimento fora dos containers
 
-Além do Docker, instale **Node.js 24** e **pnpm 10.34.7** (versão em `packageManager`). O Corepack pode gerenciar o pnpm:
+Além do Docker, instale **Node.js 24** (versão pinada em `.nvmrc`) e **pnpm 10.34.7** (versão em `packageManager`). O Corepack pode gerenciar o pnpm:
 
 ```bash
 node --version
@@ -273,9 +273,9 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 
 ## 6. CI (GitHub Actions)
 
-Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — jobs **Quality**, **Secret scan**, **Docker images** e **Publish images**.
+Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — jobs **Quality**, **Vuln scan**, **Secret scan**, **Docker images** e **Publish images**.
 
-Em todo PR/push para `main` ou `homolog` a CI corre **Quality** (lockfile, format, lint, generate, **typecheck**, **migrate deploy** num Postgres de serviço, build, testes) e, em paralelo, **Secret scan** (Gitleaks no histórico; config `.gitleaks.toml`). O job **Docker images** constrói as três imagens no runner **sem** as enviar ao registry.
+Em todo PR/push para `main` ou `homolog` a CI corre **Quality** (lockfile, format, lint, generate, **typecheck**, **migrate deploy** num Postgres de serviço, build, testes unitários, **e2e de auth** no mesmo Postgres) e, em paralelo, **Secret scan** (Gitleaks no histórico; config `.gitleaks.toml`) e **Vuln scan** (Trivy filesystem). O job **Docker images** constrói as três imagens no runner **sem** as enviar ao registry.
 
 Em **push** para `main` ou `homolog` (depois do Quality), **Publish images** envia `commonroom-{postgres,api,nginx}` para o GHCR com tag = 12 caracteres do SHA do commit. **Não** corre em pull request (Skipped é esperado). O `make up` local continua a usar imagens `:dev`; o GHCR destina-se a promoção (E0-F05). Login no registry exige `packages: write` no `GITHUB_TOKEN` — se o push falhar, a permissão ainda está bloqueada na org. Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
 
@@ -460,7 +460,7 @@ make logs
 docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-directory . logs --tail=100 api
 ```
 
-Confira `JWT_ACCESS_SECRET`, health do Postgres e falhas de `migrate deploy`.
+Confira `JWT_ACCESS_SECRET`, health do Postgres e falhas de `migrate deploy`. Com `NODE_ENV=production` a API emite uma linha JSON por log; localmente o formato Nest padrão.
 
 ### Frontend abre, mas `/api/health` falha
 

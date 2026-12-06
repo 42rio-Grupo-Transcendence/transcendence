@@ -80,7 +80,6 @@ describe('AuthService', () => {
         id: userId,
         username: 'raquel',
         email: 'raquel@example.com',
-        createdAt: new Date('2026-01-01'),
       };
 
       prismaMock.user.create.mockResolvedValue(createdUser);
@@ -109,7 +108,6 @@ describe('AuthService', () => {
         id: true,
         username: true,
         email: true,
-        createdAt: true,
       });
     });
 

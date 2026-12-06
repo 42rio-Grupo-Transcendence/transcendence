@@ -16,9 +16,11 @@ Garantir, em todo push/PR para `main` e `homolog`, que o monorepo:
 - **aplica as migrations num PostgreSQL real e vazio**;
 - compila (`pnpm build`);
 - executa a suíte de testes atual (`pnpm test`);
-- corre **Gitleaks** no histórico Git (job paralelo **Secret scan**).
+- corre **e2e de auth contra o Postgres** da CI (`auth.db.e2e-spec.ts`);
+- corre **Gitleaks** no histórico Git (job paralelo **Secret scan**);
+- corre **Trivy** no filesystem (job paralelo **Vuln scan**).
 
-Há **um único workflow** (`CI`) com os jobs **Quality**, **Secret scan**, **Docker images** (build no runner, sem registry) e **Publish images** (GHCR, só após Quality em push para `main`/`homolog`). O antigo `api-tests.yml` foi removido.
+Há **um único workflow** (`CI`) com os jobs **Quality**, **Vuln scan**, **Secret scan**, **Docker images** (build no runner, sem registry) e **Publish images** (GHCR, só após Quality em push para `main`/`homolog`). O antigo `api-tests.yml` foi removido.
 
 ---
 
@@ -51,7 +53,8 @@ Runner: `ubuntu-24.04`.
 | Typecheck   | `pnpm typecheck`                                                  | `tsc --noEmit` (api + web)                |
 | Migrate     | `prisma migrate deploy`                                           | SQL das migrations num Postgres **vazio** |
 | Build       | `pnpm build`                                                      | API e web compilam                        |
-| Test        | `pnpm test`                                                       | Suites atuais passam                      |
+| Test        | `pnpm test`                                                       | Suites unitárias atuais passam            |
+| Auth e2e    | `pnpm --filter api test:e2e -- --runInBand auth.db.e2e-spec.ts`   | Register + login no Postgres da CI        |
 
 ### Postgres na CI (`services`)
 
@@ -67,11 +70,23 @@ O job sobe um serviço **`postgres:16-alpine`** (imagem oficial) com:
 postgresql://ci:ci@localhost:5432/commonroom
 ```
 
-**Importante:** esse Postgres da CI **não** é a imagem custom `infra/postgres` (Alpine + entrypoint do projeto). Serve só para validar **migrations** de forma rápida e estável.
+**Importante:** esse Postgres da CI **não** é a imagem custom `infra/postgres` (Alpine + entrypoint do projeto). Serve para validar **migrations** e o e2e de auth de forma rápida e estável.
+
+O step **Auth e2e** usa `AppModule` real (Prisma, `OriginGuard`, cookies). Env do step: `JWT_ACCESS_SECRET` de teste e `FRONTEND_ORIGIN=http://localhost:8080`. Emails/usernames são únicos por execução. O ficheiro `auth.e2e-spec.ts` (refresh com serviço simulado) **não** entra neste step.
+
+Localmente o e2e com banco precisa de `DATABASE_URL` apontando para um Postgres acessível (não o hostname Docker `postgres` no host). Sem banco, o ficheiro falha — esperado.
 
 ---
 
-## 4. Job Secret scan (Gitleaks)
+## 4. Job Vuln scan (Trivy)
+
+Corre **em paralelo** com Quality (não depende do Postgres). Scan de **filesystem** do repo (`scan-type: fs`), sem puxar imagens do GHCR.
+
+- Action `aquasecurity/trivy-action@0.33.1` (versão pinada; não `:latest`).
+- Severidade `CRITICAL,HIGH`; `ignore-unfixed: true`; `exit-code: '1'` (falha o job se houver finding com patch).
+- Falsos positivos com CVE sem correção na cadeia: `.trivyignore` pontual, não ignorar o repositório inteiro.
+
+## 5. Job Secret scan (Gitleaks)
 
 Corre **em paralelo** com Quality (não depende do Postgres). Em todo push/PR do `on:`.
 
@@ -91,7 +106,7 @@ Não se usa `gitleaks/gitleaks-action` para evitar licença em repo privado.
 
 ---
 
-## 5. Job Docker images
+## 6. Job Docker images
 
 Depende de **Quality**. Constrói no runner, **sem** `docker push`:
 
@@ -103,7 +118,7 @@ Corre também em **pull request**. Não substitui o job **Publish images**.
 
 ---
 
-## 6. Publish images (GHCR)
+## 7. Publish images (GHCR)
 
 Job **Publish images**: `needs: quality`. Só corre em **push** para `main` ou `homolog` (**não** em pull request — no PR o job aparece _Skipped_, e isso é esperado).
 
@@ -126,29 +141,30 @@ Para **puxar** o trio: `infra/docker-compose.homolog.yaml` e `make homolog-up` (
 
 ---
 
-## 7. O que a CI **não** faz (de propósito)
+## 8. O que a CI **não** faz (de propósito)
 
-| Item                                      | Por quê                                             | Onde validar                   |
-| ----------------------------------------- | --------------------------------------------------- | ------------------------------ |
-| `docker compose up` completo              | Ambiente de avaliação/local é o Compose em `infra/` | `make up` + `make test`        |
-| `make seed`                               | Dados de demo são opcionais                         | `make seed` após a stack no ar |
-| Testes e2e com banco real (auth completo) | Muitas suites ainda usam mocks                      | Evolução futura                |
-| Deploy em homolog/VPS                     | Precisa de host + pull das tags GHCR                | Task E0-F05                    |
+| Item                         | Por quê                                             | Onde validar                     |
+| ---------------------------- | --------------------------------------------------- | -------------------------------- |
+| `docker compose up` completo | Ambiente de avaliação/local é o Compose em `infra/` | `make up` + `make test`          |
+| `make seed`                  | Dados de demo são opcionais                         | `make seed` após a stack no ar   |
+| Scan de **imagens** no GHCR  | Precisa de `packages: write` e pull das tags        | Evolução quando o registry abrir |
+| Deploy em homolog/VPS        | Precisa de host + pull das tags GHCR                | Task E0-F05                      |
 
 Quality prova código e migrations. Dockerfiles são construídos no job **Docker images** (PRs) e no **Publish** (push `main`/`homolog`). Stack Compose completa continua a ser evidência local em PRs que mexem em `infra/`.
 
 ---
 
-## 8. Testes verdes ≠ migrations “de mentira”
+## 9. Testes verdes ≠ migrations “de mentira”
 
 - `pnpm test` pode passar com **mocks** (sem falar com Postgres).
 - `prisma migrate deploy` no service Postgres **prova** que o SQL versionado aplica num banco novo.
+- o e2e `auth.db.e2e-spec.ts` prova register/login no mesmo banco, **depois** do migrate.
 
-Os dois steps existem por motivos diferentes; um não substitui o outro.
+Os steps existem por motivos diferentes; um não substitui o outro.
 
 ---
 
-## 9. Proteção de branch (GitHub Settings)
+## 10. Proteção de branch (GitHub Settings)
 
 A regra de “não mergear `main` sem CI verde” configura-se no GitHub (Branch protection / ruleset), não só no YAML.
 
@@ -156,14 +172,14 @@ Recomendado para `main`:
 
 1. Exigir Pull Request
 2. Exigir pelo menos 1 aprovação
-3. Exigir o status check **Quality** (e, de preferência, **Secret scan**)
+3. Exigir o status check **Quality** (e, de preferência, **Secret scan** e **Vuln scan**)
 4. Bloquear push direto
 
 Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ---
 
-## 10. Troubleshooting rápido
+## 11. Troubleshooting rápido
 
 | Sintoma                                | Causa comum                                                                   |
 | -------------------------------------- | ----------------------------------------------------------------------------- |
@@ -174,6 +190,9 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | Publish falha no login / `docker push` | Org/repo sem `GITHUB_TOKEN` a gravar packages; pedir a quem administra o repo |
 | Testes passam, app quebra no Docker    | Validar com `make rebuild` / `make test`                                      |
 | **Secret scan** / Gitleaks exit 1      | Leak real ou falso positivo; allowlist **mínima** em `.gitleaks.toml`         |
+| **Vuln scan** / Trivy exit 1           | CVE HIGH/CRITICAL com patch; `ignore-unfixed` já omite as sem correção        |
+| Auth e2e falha com P1001 / conexão     | `DATABASE_URL` e health do service Postgres; migrate tem de ter corrido       |
+| Auth e2e `403 Origin required`         | Header `Origin` = `FRONTEND_ORIGIN` do step (`http://localhost:8080`)         |
 | Typecheck TS2835 `./auth` no contracts | Imports relativos no pacote com extensão `.js` (`nodenext` na API)            |
 
 ---
@@ -186,3 +205,4 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | 06/12/2026 | Jobs Docker images e Publish (GHCR, tag SHA); publish não validado enquanto packages: write estiver bloqueado       |
 | 06/12/2026 | Ligação Publish → Compose homolog (`make homolog-up`, IMAGE_TAG)                                                    |
 | 06/12/2026 | Job Secret scan (Gitleaks v8.24.0) + typecheck no Quality; `.gitleaks.toml`                                         |
+| 06/12/2026 | Auth e2e com Postgres no Quality; job Vuln scan (Trivy fs)                                                          |

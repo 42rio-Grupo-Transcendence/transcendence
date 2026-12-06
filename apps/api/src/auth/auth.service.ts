@@ -19,7 +19,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto): Promise<AuthUser> {
     const passwordHash = await argon2.hash(dto.password, {
       type: argon2.argon2id,
     });
@@ -35,7 +35,6 @@ export class AuthService {
           id: true,
           username: true,
           email: true,
-          createdAt: true,
         },
       });
     } catch (error) {
@@ -110,14 +109,13 @@ export class AuthService {
     };
   }
 
-  async getProfile(userId: string) {
+  async getProfile(userId: string): Promise<AuthUser> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
         username: true,
         email: true,
-        createdAt: true,
       },
     });
 

@@ -222,9 +222,9 @@ Prefixo global da API: `/api`.
 
 | Método | Rota                 | Autenticação          | Sucesso          | Observações                                                  |
 | ------ | -------------------- | --------------------- | ---------------- | ------------------------------------------------------------ |
-| `POST` | `/api/auth/register` | Não                   | `201 Created`    | Cria usuário; retorna `id`, `username`, `email`, `createdAt` |
+| `POST` | `/api/auth/register` | Não                   | `201 Created`    | Cria usuário; retorna `AuthUser` (`id`, `username`, `email`) |
 | `POST` | `/api/auth/login`    | Não                   | `200 OK`         | Retorna `{ user }` e configura dois cookies                  |
-| `GET`  | `/api/auth/me`       | Access token + sessão | `200 OK`         | Retorna `id`, `username`, `email`, `createdAt`               |
+| `GET`  | `/api/auth/me`       | Access token + sessão | `200 OK`         | Retorna `AuthUser` (`id`, `username`, `email`)               |
 | `POST` | `/api/auth/refresh`  | Refresh cookie        | `200 OK`         | Rotaciona refresh token; retorna mensagem e novos cookies    |
 | `POST` | `/api/auth/logout`   | Access token + sessão | `204 No Content` | Revoga sessão e limpa cookies                                |
 
@@ -251,12 +251,12 @@ A senha de cadastro não exige combinações específicas de maiúsculas, númer
 
 ### Formatos de resposta
 
-- Cadastro e perfil: `{ id, username, email, createdAt }`.
+- Cadastro e perfil: `{ id, username, email }` (`AuthUser` em `@commonroom/contracts`; sem `createdAt` nem `passwordHash`).
 - Login: `{ user: { id, username, email } }`.
 - Refresh: `{ message: "Session refreshed successfully" }`.
 - Logout: resposta sem corpo (`204`).
 
-O tipo `AuthUser` do frontend contém apenas `id`, `username` e `email`, que são os campos utilizados pela interface. O campo adicional `createdAt` retornado pelo cadastro e pelo perfil não está declarado nesse tipo.
+O `select` de `register` e `getProfile` alinha-se a `AuthUser`. A listagem `GET /api/users` continua a incluir `createdAt` (não é o tipo `AuthUser`).
 
 ## 6. Configuração dos cookies
 
@@ -397,7 +397,7 @@ A mensagem de `403` está fixa para o endereço do Vite. No ambiente Docker, con
 | `DATABASE_URL`      | Conexão do Prisma com PostgreSQL                                                                                |
 | `JWT_ACCESS_SECRET` | Assinatura e verificação do JWT; a API recusa inicialização se estiver ausente                                  |
 | `FRONTEND_ORIGIN`   | Origem permitida nos métodos verificados pelo `OriginGuard`; ausência causa erro de configuração nesses métodos |
-| `NODE_ENV`          | Habilita `Secure` dos cookies quando igual a `production`                                                       |
+| `NODE_ENV`          | `production`: cookies `Secure` e logger JSON na API; caso contrário, logger Nest textual                        |
 | `PORT`              | Porta do NestJS; padrão `3000`                                                                                  |
 
 ### 9.1 Desenvolvimento com Vite
@@ -441,7 +441,7 @@ make up
 
 Acesse `http://localhost:8080`. O Nginx (`infra/nginx`) encaminha `/api/` para `http://api:3000`, preservando o prefixo. A porta da API **não** é publicada no host.
 
-O Dockerfile em `infra/api` não define `NODE_ENV=production`; cookies `Secure` dependem do valor efetivo de `NODE_ENV`. O Compose local usa HTTP. Em produção, prepare HTTPS antes de validar cookies `Secure`.
+O Dockerfile em `infra/api` não define `NODE_ENV=production`; cookies `Secure` e o logger JSON (`JsonLogger` em `apps/api/src/main.ts`) dependem do valor efetivo de `NODE_ENV`. O Compose local usa HTTP e logs Nest textuais. Em produção, prepare HTTPS antes de validar cookies `Secure`.
 
 Banco e migrations: [Prisma e migrations](05%20-%20PRISMA_MIGRATIONS.md). Proxy: [Frontend com Docker e Nginx](04%20-%20DOCKER_FRONTEND_NGINX.md).
 
@@ -455,9 +455,10 @@ Banco e migrations: [Prisma e migrations](05%20-%20PRISMA_MIGRATIONS.md). Proxy:
 | `apps/api/src/auth/guards/jwt-auth.guard.spec.ts` | JWT e sessão válidos; rejeição de token ausente/inválido e sessão inexistente, de outro usuário, revogada ou expirada                                      |
 | `apps/api/src/auth/guards/origin.guard.spec.ts`   | Leitura sem `Origin`, POST autorizado e bloqueio de origem indevida ou contexto insuficiente                                                               |
 | `apps/api/test/auth.e2e-spec.ts`                  | HTTP `401` para refresh sem cookie ou com token inválido, usando serviço simulado                                                                          |
+| `apps/api/test/auth.db.e2e-spec.ts`               | Register + login com `AppModule` real, Postgres e header `Origin`; corpo sem `passwordHash` / `createdAt`                                                  |
 | `apps/web/test/api.test.mjs`                      | Refresh após `401`, sessão válida sem refresh, falhas sem loop, nova tentativa após falha, login/cadastro sem refresh, concorrência, logout e erro de rede |
 
-Os testes HTTP de autenticação criam uma aplicação de teste com `AuthController`, `AuthService` simulado e `JwtAuthGuard` substituído. Não incluem o `OriginGuard` global, nem validam rotação real no PostgreSQL ou o fluxo completo de cookies no navegador. Os testes do frontend simulam `fetch` e usam o executor de testes nativo do Node; o ambiente do projeto usa Node.js 24.
+Há dois e2e de auth: o ficheiro `auth.e2e-spec.ts` continua isolado (controller + serviço simulado, sem `OriginGuard` nem Prisma). O ficheiro `auth.db.e2e-spec.ts` sobe o `AppModule` completo e fala com Postgres; corre na CI depois de `migrate deploy`. Nenhum dos dois substitui o fluxo completo de cookies no navegador. Os testes do frontend simulam `fetch` e usam o executor de testes nativo do Node; o ambiente do projeto usa Node.js 24 (`.nvmrc`).
 
 Comandos na raiz:
 
@@ -465,8 +466,11 @@ Comandos na raiz:
 # Testes unitários de autenticação e guards
 pnpm --filter api test --runInBand auth
 
-# Testes HTTP isolados do controller
-pnpm --filter api test:e2e --runInBand auth.e2e-spec.ts
+# Testes HTTP isolados do controller (mocks)
+pnpm --filter api test:e2e -- --runInBand --testPathPattern=auth.e2e-spec.ts
+
+# Register + login contra Postgres (precisa de DATABASE_URL)
+pnpm --filter api test:e2e -- --runInBand auth.db.e2e-spec.ts
 
 # Testes do cliente HTTP do frontend
 pnpm --filter web test
@@ -529,7 +533,7 @@ Uma visita sem cookies pode gerar `/me` → `401` e `/refresh` → `401`; isso r
 - Refresh token com rotação e atualização condicional.
 - Logout com revogação de sessão e limpeza de cookies.
 - `OriginGuard` para requisições que modificam dados.
-- Testes unitários de autenticação e testes e2e isolados.
+- Testes unitários de autenticação, e2e isolado de refresh e e2e de register/login com Postgres.
 
 ### Já implementado no frontend
 
