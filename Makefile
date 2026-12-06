@@ -22,7 +22,8 @@ endif
 
 .PHONY: help all up down start stop restart build rebuild clean fclean re ps logs check \
 	check-compose check-env check-no-latest check-dockerfiles check-image-tags \
-	test test-postgres test-api test-nginx seed backup restore format format-check prepush
+	test test-postgres test-api test-nginx seed backup restore format format-check \
+	prepush homolog-up homolog-down homolog-ps homolog-seed 
 
 help: ## Mostra esta ajuda
 	@echo "CommonRoom — make <alvo>"
@@ -33,6 +34,11 @@ help: ## Mostra esta ajuda
 	@echo "         make backup BACKUP_FILE=backups/nome.sql"
 	@echo "Restore: make restore FILE=backups/ficheiro.sql   (obrigatório FILE=)"
 	@echo "Dumps ficam em backups/ (gitignored). Restore é destrutivo e pára a API durante o psql."
+	@echo ""
+	@echo "Homolog (pull GHCR, sem build): make homolog-up"
+	@echo "  IMAGE_TAG no infra/.env.homolog = 12 chars do SHA do job Publish"
+	@echo "  Não misturar com make up (mesma porta 8080)."
+	@echo "  Sem permissão packages, o pull falha — esperado até a org libertar o token."
 
 all: up ## Igual a make up
 
@@ -182,3 +188,22 @@ prepush: format-check ## Gates antes do git push
 	@echo "==> Lint..."
 	@pnpm lint
 	@echo "Prepush: OK"
+
+HOMOLOG_COMPOSE := infra/docker-compose.homolog.yaml
+HOMOLOG_ENV ?= infra/.env.homolog
+COMPOSE_HOMOLOG := $(COMPOSE) -f $(HOMOLOG_COMPOSE) --env-file $(HOMOLOG_ENV) --project-directory . -p commonroom-homolog
+
+homolog-up: ## Homolog: pull GHCR (IMAGE_TAG no .env.homolog)
+	@test -f $(HOMOLOG_ENV) || (echo "Missing $(HOMOLOG_ENV). Copy infra/.env.homolog.example" && exit 1)
+	$(COMPOSE_HOMOLOG) up -d
+
+homolog-down: ## Homolog: pára stack homolog (volume homolog permanece)
+	$(COMPOSE_HOMOLOG) down
+
+homolog-ps: ## Homolog: estado
+	$(COMPOSE_HOMOLOG) ps
+
+homolog-seed: ## Homolog: seed no volume commonroom-homolog
+	@$(COMPOSE_HOMOLOG) exec -T api \
+		pnpm --dir /app/apps/api exec prisma db seed
+	@echo "Homolog seed: OK"

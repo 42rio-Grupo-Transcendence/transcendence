@@ -245,23 +245,23 @@ Lista completa no terminal:
 make help
 ```
 
-| Objetivo                         | Makefile                          | Compose (raiz do repo)                                         |
-| -------------------------------- | --------------------------------- | -------------------------------------------------------------- |
-| Ajuda dos alvos                  | `make help`                       | —                                                              |
-| Subir com build                  | `make up`                         | `... up -d --build`                                            |
-| Seed (users demo)                | `make seed`                       | `... exec -T api pnpm --dir /app/apps/api exec prisma db seed` |
-| Backup lógico (`pg_dump`)        | `make backup`                     | ver secção 7.1                                                 |
-| Restore (destrutivo)             | `make restore FILE=backups/….sql` | ver secção 7.1                                                 |
-| Parar e remover containers       | `make down`                       | `... down`                                                     |
-| Ver estado                       | `make ps`                         | `... ps`                                                       |
-| Logs                             | `make logs`                       | `... logs -f`                                                  |
-| Smoke tests                      | `make test`                       | —                                                              |
-| Rebuild forçado                  | `make rebuild`                    | `... up -d --build --force-recreate`                           |
-| Limpar containers/rede           | `make clean`                      | `... down --remove-orphans`                                    |
-| Limpar + volumes + imagens proj. | `make fclean`                     | cuidado: apaga dados                                           |
-| Recriar do zero                  | `make re`                         | `fclean` + `up`                                                |
-
-O prefixo Compose completo é:
+| Objetivo                         | Makefile                                   | Compose (raiz do repo)                                         |
+| -------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| Ajuda dos alvos                  | `make help`                                | —                                                              |
+| Subir com build                  | `make up`                                  | `... up -d --build`                                            |
+| Seed (users demo)                | `make seed`                                | `... exec -T api pnpm --dir /app/apps/api exec prisma db seed` |
+| Backup lógico (`pg_dump`)        | `make backup`                              | ver secção 7.1                                                 |
+| Restore (destrutivo)             | `make restore FILE=backups/….sql`          | ver secção 7.1                                                 |
+| Parar e remover containers       | `make down`                                | `... down`                                                     |
+| Ver estado                       | `make ps`                                  | `... ps`                                                       |
+| Logs                             | `make logs`                                | `... logs -f`                                                  |
+| Smoke tests                      | `make test`                                | —                                                              |
+| Rebuild forçado                  | `make rebuild`                             | `... up -d --build --force-recreate`                           |
+| Limpar containers/rede           | `make clean`                               | `... down --remove-orphans`                                    |
+| Limpar + volumes + imagens proj. | `make fclean`                              | cuidado: apaga dados                                           |
+| Recriar do zero                  | `make re`                                  | `fclean` + `up`                                                |
+| Homolog (pull SHA, sem build)    | `make homolog-up` / `down` / `ps` / `seed` | `infra/docker-compose.homolog.yaml`                            |
+| O prefixo Compose completo é:    |
 
 ```bash
 docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-directory .
@@ -285,6 +285,30 @@ Antes de abrir PR que mexe em `infra/`, rode localmente:
 make build   # ou make up / make rebuild
 make test
 ```
+
+### 6.1 Homologação (esqueleto F05)
+
+Ficheiros: `infra/docker-compose.homolog.yaml`, `infra/.env.homolog.example` → copiar para `infra/.env.homolog` (não versionado).
+
+Este Compose **não** tem `build:`: usa `ghcr.io/<owner>/<repo>/commonroom-{postgres,api,nginx}:<IMAGE_TAG>`.  
+`IMAGE_TAG` são os **12 primeiros caracteres do SHA** do commit em que o job **Publish images** correu (push em `main` ou `homolog`, não o PR). Actualiza o valor no `.env.homolog` **da máquina** quando quiseres promover um SHA novo.
+
+```bash
+cp infra/.env.homolog.example infra/.env.homolog
+# editar GHCR_PREFIX (minúsculas), IMAGE_TAG, senhas, FRONTEND_ORIGIN
+
+# Não em paralelo com make up (porta 8080).
+make down
+make homolog-up
+make homolog-ps
+make homolog-seed
+```
+
+Volume e rede são **separados** do local (`commonroom_homolog_*`).
+
+**Estado:** o YAML e os alvos `make` estão no repo. O `docker pull` / smoke nesta stack **depende** de `packages: write` na org e de um Publish verde. Até lá, o dia a dia continua a ser `make up` (imagens `:dev`).
+
+Na VPS: `FRONTEND_ORIGIN` = URL do browser; o bind `127.0.0.1:8080` só aceita localhost — abrir a porta é um desvio consciente.
 
 ---
 

@@ -53,8 +53,9 @@ Já em funcionamento (base M0 / E0):
 - `GET /api/health` consulta o Postgres (`database: up` ou 503 se down)
 - Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue, `CODEOWNERS`
 - CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality**; **Docker images** (build no runner); **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). O push ao GHCR depende de `packages: write` no token da org (ainda por validar).
+- Homolog (esqueleto): `infra/docker-compose.homolog.yaml` + `make homolog-up` (pull por SHA, sem build). Smoke/`docker pull` reais aguardam o registry.
 
-Ainda aberto no E0: validar publicação GHCR (permissão packages), homologação real (F05) e demais itens do DoD.
+Ainda aberto no E0: validar GHCR (permissão packages), smoke de homolog com pull, host F05, e demais itens do DoD.
 
 Guia local: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
 Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -321,6 +322,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Fase atual:** M0 — Definições e fundação (infra + seed + CI Quality + publish GHCR no workflow + backup/restore)  
-**Próximo no E0:** validar GHCR (permissão packages), homologação (F05)  
+**Fase atual:** M0 — fundação local + CI + workflow GHCR + Compose de homolog no repo  
+**Próximo no E0:** permissão packages + primeiro pull SHA; host de homologação  
 **Entrega alvo:** meados de novembro/2026

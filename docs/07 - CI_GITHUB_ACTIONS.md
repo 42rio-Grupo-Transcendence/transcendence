@@ -83,7 +83,7 @@ Corre também em **pull request**. Não substitui o job **Publish images**.
 
 ## 5. Publish images (GHCR)
 
-Job **Publish images**: `needs: quality`. Só corre em **push** para `main` ou `homolog` (**não** em pull request — no PR o job aparece *Skipped*, e isso é esperado).
+Job **Publish images**: `needs: quality`. Só corre em **push** para `main` ou `homolog` (**não** em pull request — no PR o job aparece _Skipped_, e isso é esperado).
 
 Constrói e envia as três imagens com a **mesma** tag (12 primeiros caracteres de `github.sha`):
 
@@ -98,18 +98,20 @@ O caminho no GHCR é forçado a **minúsculas**. Não se usa tag `:latest`.
 Login: `GITHUB_TOKEN` com `permissions.packages: write`.  
 Se o job falhar em `login` / `push`, a organização ainda não autorizou o token a gravar packages — isso **não** se resolve no YAML. Até essa permissão existir, o fluxo F04 está **implementado no workflow** mas **não validado** no registry.
 
-`make up` **não** usa estas tags; usa imagens locais `commonroom-*:dev`. Puxar o mesmo SHA numa VPS é **E0-F05**.
+`make up` **não** usa estas tags; usa imagens locais `commonroom-*:dev`.
+
+Para **puxar** o trio: `infra/docker-compose.homolog.yaml` e `make homolog-up` (`IMAGE_TAG` = esses 12 caracteres no `infra/.env.homolog`). Sem `packages: write` o Publish (e o pull) não fecham; o esqueleto F05 já está no repo. Detalhe operacional: [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) §6.1.
 
 ---
 
 ## 6. O que a CI **não** faz (de propósito)
 
-| Item                                      | Por quê                                              | Onde validar                         |
-| ----------------------------------------- | ---------------------------------------------------- | ------------------------------------ |
-| `docker compose up` completo              | Ambiente de avaliação/local é o Compose em `infra/`  | `make up` + `make test`              |
-| `make seed`                               | Dados de demo são opcionais                          | `make seed` após a stack no ar       |
-| Testes e2e com banco real (auth completo) | Muitas suites ainda usam mocks                       | Evolução futura                      |
-| Deploy em homolog/VPS                     | Precisa de host + pull das tags GHCR                 | Task E0-F05                          |
+| Item                                      | Por quê                                             | Onde validar                   |
+| ----------------------------------------- | --------------------------------------------------- | ------------------------------ |
+| `docker compose up` completo              | Ambiente de avaliação/local é o Compose em `infra/` | `make up` + `make test`        |
+| `make seed`                               | Dados de demo são opcionais                         | `make seed` após a stack no ar |
+| Testes e2e com banco real (auth completo) | Muitas suites ainda usam mocks                      | Evolução futura                |
+| Deploy em homolog/VPS                     | Precisa de host + pull das tags GHCR                | Task E0-F05                    |
 
 Quality prova código e migrations. Dockerfiles são construídos no job **Docker images** (PRs) e no **Publish** (push `main`/`homolog`). Stack Compose completa continua a ser evidência local em PRs que mexem em `infra/`.
 
@@ -141,14 +143,14 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## 9. Troubleshooting rápido
 
-| Sintoma                             | Causa comum                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------- |
-| `format:check` falha                | Rodar `pnpm format` localmente e commitar                                  |
-| `migrate deploy` falha              | Migration SQL inválida ou `DATABASE_URL` / service Postgres                |
-| Service Postgres não sobe           | Typos em `POSTGRES_PASSWORD` ou flags `--health-timeout` (espaço, sem `:`) |
-| **Publish images** *Skipped* no PR  | Esperado: o job só corre em push para `main` / `homolog`                   |
+| Sintoma                                | Causa comum                                                                   |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| `format:check` falha                   | Rodar `pnpm format` localmente e commitar                                     |
+| `migrate deploy` falha                 | Migration SQL inválida ou `DATABASE_URL` / service Postgres                   |
+| Service Postgres não sobe              | Typos em `POSTGRES_PASSWORD` ou flags `--health-timeout` (espaço, sem `:`)    |
+| **Publish images** _Skipped_ no PR     | Esperado: o job só corre em push para `main` / `homolog`                      |
 | Publish falha no login / `docker push` | Org/repo sem `GITHUB_TOKEN` a gravar packages; pedir a quem administra o repo |
-| Testes passam, app quebra no Docker | Validar com `make rebuild` / `make test`                                   |
+| Testes passam, app quebra no Docker    | Validar com `make rebuild` / `make test`                                      |
 
 ---
 
@@ -158,3 +160,4 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | 23/11/2026 | Documentação do workflow único Quality; Postgres service + migrate; build de imagens **fora** do pipeline rotineiro |
 | 06/12/2026 | Jobs Docker images e Publish (GHCR, tag SHA); publish não validado enquanto packages: write estiver bloqueado       |
+| 06/12/2026 | Ligação Publish → Compose homolog (`make homolog-up`, IMAGE_TAG)                                                    |

@@ -11,6 +11,7 @@ coverage/
 .env.*
 !.env.example
 !**/.env.example
+!infra/.env.homolog.example
 
 # Logs
 *.log
