@@ -1,21 +1,11 @@
-export type AuthUser = {
-  id: string;
-  username: string;
-  email: string;
-};
+import type {
+  AuthUser,
+  LoginCredentials,
+  LoginResponse,
+  RegisterData,
+} from '@commonroom/contracts';
 
-export type LoginCredentials = {
-  email: string;
-  password: string;
-};
-
-export type RegisterData = LoginCredentials & {
-  username: string;
-};
-
-export type LoginResponse = {
-  user: AuthUser;
-};
+export type { AuthUser, LoginCredentials, LoginResponse, RegisterData };
 
 export class ApiError extends Error {
   readonly status: number;
