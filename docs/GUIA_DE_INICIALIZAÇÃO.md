@@ -273,11 +273,11 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 
 ## 6. CI (GitHub Actions)
 
-Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — job **Quality**.
+Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — jobs **Quality**, **Docker images** e **Publish images**.
 
-Em todo PR/push para `main` ou `homolog` a CI roda: install com lockfile, format, lint, `prisma generate`, **`prisma migrate deploy` num Postgres de serviço**, build e testes.
+Em todo PR/push para `main` ou `homolog` a CI corre **Quality** (lockfile, format, lint, generate, **migrate deploy** num Postgres de serviço, build, testes). O job **Docker images** constrói as três imagens no runner **sem** as enviar ao registry.
 
-A CI **não** faz `docker build` das imagens do projeto a cada execução (de propósito: builds de imagem são pesados e o time valida Docker localmente com `make build` / `make up` / `make rebuild`). Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
+Em **push** para `main` ou `homolog` (depois do Quality), **Publish images** envia `commonroom-{postgres,api,nginx}` para o GHCR com tag = 12 caracteres do SHA do commit. **Não** corre em pull request (Skipped é esperado). O `make up` local continua a usar imagens `:dev`; o GHCR destina-se a promoção (E0-F05). Login no registry exige `packages: write` no `GITHUB_TOKEN` — se o push falhar, a permissão ainda está bloqueada na org. Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
 
 Antes de abrir PR que mexe em `infra/`, rode localmente:
 

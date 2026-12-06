@@ -52,9 +52,9 @@ Já em funcionamento (base M0 / E0):
 - Backup/restore lógico (`make backup`, `make restore FILE=…`; dumps em `backups/`, gitignored)
 - `GET /api/health` consulta o Postgres (`database: up` ou 503 se down)
 - Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue, `CODEOWNERS`
-- CI: workflow único [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (job **Quality**: format, lint, migrate em Postgres de serviço, build, test). Detalhes em [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). Builds de imagem Docker **não** rodam em todo pipeline — validar com `make build` / `make up` localmente.
+- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality**; **Docker images** (build no runner); **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). O push ao GHCR depende de `packages: write` no token da org (ainda por validar).
 
-Ainda aberto no E0: artefactos/registry (F04), homologação real (F05) e demais itens do DoD.
+Ainda aberto no E0: validar publicação GHCR (permissão packages), homologação real (F05) e demais itens do DoD.
 
 Guia local: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
 Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -321,6 +321,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Fase atual:** M0 — Definições e fundação (infra Docker + seed + contribuição + CI Quality + backup/restore)  
-**Próximo no E0:** artefactos rastreáveis (F04), homologação (F05)  
+**Fase atual:** M0 — Definições e fundação (infra + seed + CI Quality + publish GHCR no workflow + backup/restore)  
+**Próximo no E0:** validar GHCR (permissão packages), homologação (F05)  
 **Entrega alvo:** meados de novembro/2026

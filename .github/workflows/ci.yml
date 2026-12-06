@@ -82,3 +82,45 @@ jobs:
 
       - name: Build nginx image
         run: docker build -f infra/nginx/Dockerfile -t commonroom-nginx:ci .
+
+  publish:
+    name: Publish images
+    runs-on: ubuntu-24.04
+    needs: quality
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/homolog')
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push images
+        env:
+          REGISTRY: ghcr.io/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          PREFIX=$(echo "$REGISTRY" | tr '[:upper:]' '[:lower:]')
+          TAG="${SHA:0:12}"
+
+          docker build -f infra/postgres/Dockerfile \
+            -t "$PREFIX/commonroom-postgres:$TAG" infra/postgres
+          docker build -f infra/api/Dockerfile \
+            -t "$PREFIX/commonroom-api:$TAG" .
+          docker build -f infra/nginx/Dockerfile \
+            -t "$PREFIX/commonroom-nginx:$TAG" .
+
+          docker push "$PREFIX/commonroom-postgres:$TAG"
+          docker push "$PREFIX/commonroom-api:$TAG"
+          docker push "$PREFIX/commonroom-nginx:$TAG"
+
+          echo "Pushed $PREFIX/commonroom-{postgres,api,nginx}:$TAG"
