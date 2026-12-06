@@ -13,16 +13,16 @@
 3. Implemente; faça commits claros e focados.
 4. Abra um **Pull Request** usando o template.
 5. No PR, referencie a issue (`Closes #123` / `Fixes #123`).
-6. Aguarde: CI verde (check **Quality**) + **pelo menos 1 review** de outra pessoa.
+6. Aguarde: CI verde (checks **Quality** e **Secret scan**) + **pelo menos 1 review** de outra pessoa.
 7. Só então faça o merge (squash ou merge, conforme o time decidir — documente a escolha aqui).
 
 ## CI (o que o PR precisa passar)
 
 Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Documentação: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
 
-O job **Quality** valida: `format:check`, `lint`, Prisma generate, **migrate deploy** (Postgres na CI), `build` e `test`.
+O job **Quality** valida: `format:check`, `lint`, Prisma generate, **typecheck**, **migrate deploy** (Postgres na CI), `build` e `test`. Em paralelo, **Secret scan** corre Gitleaks (`docker run zricethezav/gitleaks:v8.24.0`; allowlist em `.gitleaks.toml`).
 
-A CI **não** reconstrói as imagens Docker (`infra/postgres`, `infra/api`, `infra/nginx`) em todo pipeline. Se o PR alterar Dockerfiles, Compose ou entrypoints, valide localmente e descreva no PR:
+O job **Docker images** constrói as três imagens no runner em PRs (sem push ao GHCR). Se o PR alterar Dockerfiles, Compose ou entrypoints, valide também localmente:
 
 ```bash
 make build    # ou make rebuild

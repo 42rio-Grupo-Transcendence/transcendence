@@ -12,12 +12,13 @@ Garantir, em todo push/PR para `main` e `homolog`, que o monorepo:
 
 - instala dependências de forma reproduzível;
 - passa formatação e lint;
-- gera o Prisma Client;
+- gera o Prisma Client e corre **typecheck** (`tsc --noEmit`);
 - **aplica as migrations num PostgreSQL real e vazio**;
 - compila (`pnpm build`);
-- executa a suíte de testes atual (`pnpm test`).
+- executa a suíte de testes atual (`pnpm test`);
+- corre **Gitleaks** no histórico Git (job paralelo **Secret scan**).
 
-Há **um único workflow** (`CI`) com os jobs **Quality**, **Docker images** (build no runner, sem registry) e **Publish images** (GHCR, só após Quality em push para `main`/`homolog`). O antigo `api-tests.yml` foi removido.
+Há **um único workflow** (`CI`) com os jobs **Quality**, **Secret scan**, **Docker images** (build no runner, sem registry) e **Publish images** (GHCR, só após Quality em push para `main`/`homolog`). O antigo `api-tests.yml` foi removido.
 
 ---
 
@@ -31,7 +32,7 @@ on:
     branches: [main, homolog]
 ```
 
-Branches de feature disparam a CI ao abrir (ou atualizar) um **Pull Request** para `main` ou `homolog`.
+Branches de feature disparam a CI ao abrir (ou atualizar) um **Pull Request** para `main` ou `homolog`. O `on.push.branches` no YAML pode incluir uma branch de trabalho (ex.: `feat/infra`) só para ensaiar jobs no push; o Publish continua limitado a `main` / `homolog`.
 
 ---
 
@@ -47,6 +48,7 @@ Runner: `ubuntu-24.04`.
 | Format      | `pnpm format:check`                                               | Prettier sem reescrever na CI             |
 | Lint        | `pnpm lint`                                                       | oxlint / eslint dos pacotes               |
 | Generate    | `prisma generate`                                                 | Client gerado a partir do schema          |
+| Typecheck   | `pnpm typecheck`                                                  | `tsc --noEmit` (api + web)                |
 | Migrate     | `prisma migrate deploy`                                           | SQL das migrations num Postgres **vazio** |
 | Build       | `pnpm build`                                                      | API e web compilam                        |
 | Test        | `pnpm test`                                                       | Suites atuais passam                      |
@@ -69,7 +71,27 @@ postgresql://ci:ci@localhost:5432/commonroom
 
 ---
 
-## 4. Job Docker images
+## 4. Job Secret scan (Gitleaks)
+
+Corre **em paralelo** com Quality (não depende do Postgres). Em todo push/PR do `on:`.
+
+- Checkout com `fetch-depth: 0` (histórico completo).
+- Imagem `zricethezav/gitleaks:v8.24.0` (`detect --source=/repo --verbose --redact`).
+- Config: [`.gitleaks.toml`](../.gitleaks.toml) na raiz.
+
+Allowlist actual: o placeholder `abc123def456` do README scaffold Nest (`?token=` no badge CircleCI), ficheiro já removido mas ainda no Git. **Não** alargar a allowlist a pastas inteiras.
+
+Local:
+
+```bash
+docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.0 detect --source=/repo --verbose --redact
+```
+
+Não se usa `gitleaks/gitleaks-action` para evitar licença em repo privado.
+
+---
+
+## 5. Job Docker images
 
 Depende de **Quality**. Constrói no runner, **sem** `docker push`:
 
@@ -81,7 +103,7 @@ Corre também em **pull request**. Não substitui o job **Publish images**.
 
 ---
 
-## 5. Publish images (GHCR)
+## 6. Publish images (GHCR)
 
 Job **Publish images**: `needs: quality`. Só corre em **push** para `main` ou `homolog` (**não** em pull request — no PR o job aparece _Skipped_, e isso é esperado).
 
@@ -104,7 +126,7 @@ Para **puxar** o trio: `infra/docker-compose.homolog.yaml` e `make homolog-up` (
 
 ---
 
-## 6. O que a CI **não** faz (de propósito)
+## 7. O que a CI **não** faz (de propósito)
 
 | Item                                      | Por quê                                             | Onde validar                   |
 | ----------------------------------------- | --------------------------------------------------- | ------------------------------ |
@@ -117,7 +139,7 @@ Quality prova código e migrations. Dockerfiles são construídos no job **Docke
 
 ---
 
-## 7. Testes verdes ≠ migrations “de mentira”
+## 8. Testes verdes ≠ migrations “de mentira”
 
 - `pnpm test` pode passar com **mocks** (sem falar com Postgres).
 - `prisma migrate deploy` no service Postgres **prova** que o SQL versionado aplica num banco novo.
@@ -126,7 +148,7 @@ Os dois steps existem por motivos diferentes; um não substitui o outro.
 
 ---
 
-## 8. Proteção de branch (GitHub Settings)
+## 9. Proteção de branch (GitHub Settings)
 
 A regra de “não mergear `main` sem CI verde” configura-se no GitHub (Branch protection / ruleset), não só no YAML.
 
@@ -134,14 +156,14 @@ Recomendado para `main`:
 
 1. Exigir Pull Request
 2. Exigir pelo menos 1 aprovação
-3. Exigir o status check **Quality** (nome do job em `ci.yml`)
+3. Exigir o status check **Quality** (e, de preferência, **Secret scan**)
 4. Bloquear push direto
 
 Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ---
 
-## 9. Troubleshooting rápido
+## 10. Troubleshooting rápido
 
 | Sintoma                                | Causa comum                                                                   |
 | -------------------------------------- | ----------------------------------------------------------------------------- |
@@ -151,6 +173,8 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | **Publish images** _Skipped_ no PR     | Esperado: o job só corre em push para `main` / `homolog`                      |
 | Publish falha no login / `docker push` | Org/repo sem `GITHUB_TOKEN` a gravar packages; pedir a quem administra o repo |
 | Testes passam, app quebra no Docker    | Validar com `make rebuild` / `make test`                                      |
+| **Secret scan** / Gitleaks exit 1      | Leak real ou falso positivo; allowlist **mínima** em `.gitleaks.toml`         |
+| Typecheck TS2835 `./auth` no contracts | Imports relativos no pacote com extensão `.js` (`nodenext` na API)            |
 
 ---
 
@@ -161,3 +185,4 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | 23/11/2026 | Documentação do workflow único Quality; Postgres service + migrate; build de imagens **fora** do pipeline rotineiro |
 | 06/12/2026 | Jobs Docker images e Publish (GHCR, tag SHA); publish não validado enquanto packages: write estiver bloqueado       |
 | 06/12/2026 | Ligação Publish → Compose homolog (`make homolog-up`, IMAGE_TAG)                                                    |
+| 06/12/2026 | Job Secret scan (Gitleaks v8.24.0) + typecheck no Quality; `.gitleaks.toml`                                         |

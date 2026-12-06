@@ -56,6 +56,9 @@ jobs:
       - name: Generate Prisma Client
         run: pnpm --filter api exec prisma generate
 
+      - name: Typecheck
+        run: pnpm typecheck
+
       - name: Apply Prisma migrations
         run: pnpm --filter api exec prisma migrate deploy
 
@@ -65,8 +68,20 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Typecheck
-        run: pnpm typecheck
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        run: >
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks:v8.24.0
+          detect --source=/repo --verbose --redact
 
   docker-images:
     name: Docker images

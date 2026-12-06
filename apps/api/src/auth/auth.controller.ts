@@ -16,6 +16,7 @@ import type { Response } from 'express';
 import { LoginDto } from './dto/login.dto';
 import type { Request } from 'express';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import type { LoginResponse } from '@commonroom/contracts';
 
 @Controller('auth')
 export class AuthController {
@@ -32,7 +33,7 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) response: Response,
-  ) {
+  ): Promise<LoginResponse> {
     const { accessToken, refreshToken, user } =
       await this.authService.login(dto);
 

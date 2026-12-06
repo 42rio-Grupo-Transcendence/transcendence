@@ -3,4 +3,4 @@ export type {
   LoginCredentials,
   LoginResponse,
   RegisterData,
-} from './auth';
+} from './auth.js';

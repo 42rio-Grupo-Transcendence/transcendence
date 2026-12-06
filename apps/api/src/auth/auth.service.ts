@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { generateRefreshToken, hashRefreshToken } from './refresh-token.util';
 import { randomUUID } from 'node:crypto';
 import { timingSafeEqual } from 'node:crypto';
+import type { AuthUser } from '@commonroom/contracts';
 
 @Injectable()
 export class AuthService {
@@ -49,7 +50,7 @@ export class AuthService {
     }
   }
 
-  async validateCredentials(dto: LoginDto) {
+  async validateCredentials(dto: LoginDto): Promise<AuthUser> {
     const email = dto.email.trim().toLowerCase();
 
     const user = await this.prisma.user.findUnique({
