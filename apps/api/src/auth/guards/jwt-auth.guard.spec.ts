@@ -52,8 +52,13 @@ describe('JwtAuthGuard', () => {
       };
     };
   } {
+    const cookies: Record<string, string> = {};
+    if (token) {
+      cookies.access_token = token;
+    }
+
     const request = {
-      cookies: token ? { access_token: token } : {},
+      cookies,
       user: undefined as
         | {
             id: string;

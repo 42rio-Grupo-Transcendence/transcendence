@@ -65,6 +65,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Typecheck
+        run: pnpm typecheck
+
   docker-images:
     name: Docker images
     runs-on: ubuntu-24.04
