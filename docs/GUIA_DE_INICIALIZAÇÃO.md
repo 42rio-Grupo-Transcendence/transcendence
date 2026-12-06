@@ -1,7 +1,7 @@
 # CommonRoom — Guia de inicialização
 
 > **Fonte da verdade** para subir o projeto. A orquestração vigente está em `infra/`.  
-> **Última atualização:** 30/11/2026  
+> **Última atualização:** 06/12/2026  
 > Contribuição: [`CONTRIBUTING.md`](../CONTRIBUTING.md) · CI: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md)
 
 ## 1. Visão geral da arquitetura
@@ -327,6 +327,52 @@ make restore FILE=backups/commonroom-AAAAMMDD-HHMMSS.sql
 `FILE=` é obrigatório — não confundir com `BACKUP_FILE` (destino do dump).
 
 > A senha do Postgres é definida na **primeira** inicialização do volume. Mudar `POSTGRES_PASSWORD` depois não altera sozinha a senha de um volume já existente.
+
+### 7.2 Ritual antes de migration destrutiva
+
+Uma migration **destrutiva** é qualquer SQL que pode apagar ou reescrever dados (por exemplo `DROP TABLE` / `DROP COLUMN`, `NOT NULL` em coluna com nulos, mudança de tipo sem conversão). As pastas em `apps/api/prisma/migrations` no Git são o **histórico do schema**, não um backup dos dados. A CI (`migrate deploy` num Postgres **vazio**) também **não** prova que os dados desta máquina sobrevivem ao `ALTER`.
+
+**Não faça:** editar o SQL de uma migration já em `main`; `prisma migrate reset` ou `make fclean` em volume com dados que importam, só “para testar”.
+
+**Faça, nesta ordem:**
+
+1. Stack no ar e dump **antes** de gerar SQL novo:
+
+```bash
+make up          # se ainda não estiver no ar
+make backup
+ls -lh backups/  # anote o caminho do .sql
+```
+
+2. Altere `apps/api/prisma/schema.prisma`. Depois **crie** a migration (gera SQL + aplica no banco de **dev**). O `migrate dev` precisa de `DATABASE_URL` a alcançar o Postgres (no Compose padrão a porta `5432` **não** está no host — use a opção B da secção 4, ou o fluxo combinado pela equipe):
+
+```bash
+pnpm --filter api exec prisma migrate dev --name descricao_curta
+```
+
+3. **Leia** o ficheiro gerado:
+
+```text
+apps/api/prisma/migrations/<timestamp>_descricao_curta/migration.sql
+```
+
+Se houver `DROP` / `ALTER` perigoso, confirme que o dump do passo 1 existe.
+
+4. Suba a API com a imagem nova (o `CMD` corre `migrate deploy` nos outros ambientes a partir deste SQL commitado):
+
+```bash
+make rebuild
+```
+
+5. No Pull Request: marque “Mexe em Prisma / migrations” e descreva como testou. Commita a pasta **completa** da migration.
+
+**Se a migration correr mal** e quiser voltar aos dados de antes:
+
+```bash
+make restore FILE=backups/o-ficheiro-anotado-no-passo-1.sql
+```
+
+Padrão preferido no time: **expandir** (coluna/tabela nova) → migrar código/dados → **contrair** (remover o antigo num PR seguinte), em vez de um único DROP que parte a API antiga.
 
 ---
 
