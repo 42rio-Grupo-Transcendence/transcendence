@@ -1,0 +1,68 @@
+name: commonroom
+
+services:
+  postgres:
+    build:
+      context: ./infra/postgres
+      dockerfile: Dockerfile
+    image: commonroom-postgres:dev
+    container_name: commonroom-postgres
+    restart: unless-stopped
+    env_file:
+      - ./infra/.env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - commonroom
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/api/Dockerfile
+    image: commonroom-api:dev
+    container_name: commonroom-api
+    restart: unless-stopped
+    env_file:
+      - ./infra/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - commonroom
+    # sem ports: a API não é pública
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    image: commonroom-nginx:dev
+    container_name: commonroom-nginx
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      - api
+    networks:
+      - commonroom
+
+volumes:
+  postgres_data:
+    name: commonroom_postgres_data
+
+networks:
+  commonroom:
+    name: commonroom_net
+    driver: bridge
