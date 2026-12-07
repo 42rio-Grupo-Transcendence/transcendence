@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, homolog, feat/infra]
+    branches: [main, homolog]
   pull_request:
     branches: [main, homolog]
 
@@ -129,7 +129,7 @@ jobs:
     name: Publish images
     runs-on: ubuntu-24.04
     needs: quality
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/homolog' || github.ref == 'refs/heads/feat/infra')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/homolog')
     permissions:
       contents: read
       packages: write

@@ -34,7 +34,7 @@ on:
     branches: [main, homolog]
 ```
 
-Branches de feature disparam a CI ao abrir (ou atualizar) um **Pull Request** para `main` ou `homolog`. O `on.push.branches` no YAML pode incluir uma branch de trabalho (ex.: `feat/infra`) só para ensaiar jobs no push; o Publish continua limitado a `main` / `homolog`.
+Branches de feature disparam a CI ao abrir (ou atualizar) um **Pull Request** para `main` ou `homolog`. Publish **não** corre em feature branches.
 
 ---
 
@@ -134,23 +134,22 @@ ghcr.io/<owner>/<repo>/commonroom-nginx:<tag>
 
 O caminho no GHCR é forçado a **minúsculas**. Não se usa tag `:latest`.
 
-Login: `GITHUB_TOKEN` com `permissions.packages: write`.  
-Se o job falhar em `login` / `push`, a organização ainda não autorizou o token a gravar packages — isso **não** se resolve no YAML. Até essa permissão existir, o fluxo F04 está **implementado no workflow** mas **não validado** no registry.
+Login: `GITHUB_TOKEN` com `permissions.packages: write` (org já autorizada). Ensaio validado: push em `feat/infra` → tag `27ff2e83daad`. O Publish **rotineiro** volta a ser só `main` / `homolog` (não deixar branches de feature no `if`).
 
 `make up` **não** usa estas tags; usa imagens locais `commonroom-*:dev`.
 
-Para **puxar** o trio: `infra/docker-compose.homolog.yaml` e `make homolog-up` (`IMAGE_TAG` = esses 12 caracteres no `infra/.env.homolog`). Sem `packages: write` o Publish (e o pull) não fecham; o esqueleto F05 já está no repo. Detalhe operacional: [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) §6.1.
+Para **puxar** o trio: `infra/docker-compose.homolog.yaml` e `make homolog-up` (`IMAGE_TAG` = 12 chars do SHA no `infra/.env.homolog`). Detalhe operacional: [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) §6.1.
 
 ---
 
 ## 8. O que a CI **não** faz (de propósito)
 
-| Item                         | Por quê                                             | Onde validar                     |
-| ---------------------------- | --------------------------------------------------- | -------------------------------- |
-| `docker compose up` completo | Ambiente de avaliação/local é o Compose em `infra/` | `make up` + `make test`          |
-| `make seed`                  | Dados de demo são opcionais                         | `make seed` após a stack no ar   |
-| Scan de **imagens** no GHCR  | Precisa de `packages: write` e pull das tags        | Evolução quando o registry abrir |
-| Deploy em homolog/VPS        | Precisa de host + pull das tags GHCR                | Task E0-F05                      |
+| Item                            | Por quê                                             | Onde validar                   |
+| ------------------------------- | --------------------------------------------------- | ------------------------------ |
+| `docker compose up` completo    | Ambiente de avaliação/local é o Compose em `infra/` | `make up` + `make test`        |
+| `make seed`                     | Dados de demo são opcionais                         | `make seed` após a stack no ar |
+| Scan Trivy das **imagens** GHCR | Extra; o job Vuln scan é filesystem                 | Opcional                       |
+| Compose homolog no **VPS**      | Host partilhado ainda não definido                  | Mesmo ritual `make homolog-up` |
 
 Quality prova código e migrations. Dockerfiles são construídos no job **Docker images** (PRs) e no **Publish** (push `main`/`homolog`). Stack Compose completa continua a ser evidência local em PRs que mexem em `infra/`.
 
@@ -196,6 +195,7 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | Vuln scan falha em “found version” / install.sh | Action ou binário sem assets no GitHub; usar `trivy-action@v0.36.0` + `version: v0.70.0`          |
 | Auth e2e falha com P1001 / conexão              | `DATABASE_URL` e health do service Postgres; migrate tem de ter corrido                           |
 | Auth e2e `403 Origin required`                  | Header `Origin` = `FRONTEND_ORIGIN` do step (`http://localhost:8080`)                             |
+| `homolog-up` lowercase / unauthorized           | `GHCR_PREFIX` minúsculas sem `/`; `IMAGE_TAG` = 12 chars reais; PAT se o package for privado      |
 | Typecheck TS2835 `./auth` no contracts          | Imports relativos no pacote com extensão `.js` (`nodenext` na API)                                |
 
 ---
@@ -211,3 +211,4 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | 06/12/2026 | Auth e2e com Postgres no Quality; job Vuln scan (Trivy fs)                                                          |
 | 06/12/2026 | Trivy: action `v0.36.0` + binário `v0.70.0` (assets de `v0.65.0` removidos no GitHub)                               |
 | 06/12/2026 | `pnpm.overrides` para patches HIGH/CRITICAL; `.trivyignore` só `CVE-2026-40345`                                     |
+| 06/12/2026 | GHCR validado (`packages: write` + pull homolog); Publish só `main`/`homolog`                                       |

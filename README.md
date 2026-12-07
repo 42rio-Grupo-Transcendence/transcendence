@@ -54,10 +54,10 @@ Já em funcionamento (base M0 / E0):
 - Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue (`task` e `bug`), `CODEOWNERS`
 - Node 24 pinado em `.nvmrc`
 - Contratos partilhados: `packages/contracts` (`AuthUser` = `id`, `username`, `email`)
-- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md). O push ao GHCR depende de `packages: write` no token da org (ainda por validar).
-- Homolog (esqueleto): `infra/docker-compose.homolog.yaml` + `make homolog-up` (pull por SHA, sem build). Smoke/`docker pull` reais aguardam o registry.
+- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
+- Homolog: `infra/docker-compose.homolog.yaml` + `make homolog-up` (pull por SHA, sem build). Publish e smoke (health) validados.
 
-Ainda aberto no E0: validar GHCR (permissão packages), smoke de homolog com pull, host F05, e demais itens do DoD.
+Épico **E0** (fundação de engenharia no repo + GHCR + pull homolog): pronto. VPS partilhada e TLS de avaliação ficam fora deste fecho.
 
 Guia local: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
 Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -180,17 +180,17 @@ A finalized ERD, field definitions, relationships, constraints, and data types w
 
 The following table represents the **planned scope**, not completed implementation.
 
-| Epic | Scope                                 | Status      |
-| ---- | ------------------------------------- | ----------- |
-| EA   | Architecture and stack definition     | Refinement  |
-| EU   | UX, navigation, flows and screens     | Refinement  |
-| E0   | Engineering foundation                | In progress |
-| E1   | Identity and access                   | Planned     |
-| E2   | Catalog and discovery                 | Planned     |
-| E3   | Clubs and cycles                      | Planned     |
-| E4   | Progress and spoiler-aware discussion | Planned     |
-| E5   | Real-time interaction                 | Planned     |
-| E6   | Recommendations and product evolution | Planned     |
+| Epic | Scope                                 | Status     |
+| ---- | ------------------------------------- | ---------- |
+| EA   | Architecture and stack definition     | Refinement |
+| EU   | UX, navigation, flows and screens     | Refinement |
+| E0   | Engineering foundation                | Done       |
+| E1   | Identity and access                   | Planned    |
+| E2   | Catalog and discovery                 | Planned    |
+| E3   | Clubs and cycles                      | Planned    |
+| E4   | Progress and spoiler-aware discussion | Planned    |
+| E5   | Real-time interaction                 | Planned    |
+| E6   | Recommendations and product evolution | Planned    |
 
 Feature ownership will be added as implementation tasks are assigned.
 
@@ -324,6 +324,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Fase atual:** M0 — fundação local + CI + workflow GHCR + Compose de homolog no repo  
-**Próximo no E0:** permissão packages + primeiro pull SHA; host de homologação  
+**Fase atual:** M0 / E0 — fundação local + CI + GHCR + homolog por pull SHA  
+**Próximo:** épicos de produto (E1+) e, se o time quiser, VPS de homolog  
 **Entrega alvo:** meados de novembro/2026

@@ -38,7 +38,7 @@ help: ## Mostra esta ajuda
 	@echo "Homolog (pull GHCR, sem build): make homolog-up"
 	@echo "  IMAGE_TAG no infra/.env.homolog = 12 chars do SHA do job Publish"
 	@echo "  Não misturar com make up (mesma porta 8080)."
-	@echo "  Sem permissão packages, o pull falha — esperado até a org libertar o token."
+	@echo "  Package privado: docker login ghcr.io (PAT read:packages). Não pôr o PAT no .env."
 
 all: up ## Igual a make up
 

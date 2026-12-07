@@ -277,7 +277,7 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — jobs **Q
 
 Em todo PR/push para `main` ou `homolog` a CI corre **Quality** (lockfile, format, lint, generate, **typecheck**, **migrate deploy** num Postgres de serviço, build, testes unitários, **e2e de auth** no mesmo Postgres) e, em paralelo, **Secret scan** (Gitleaks no histórico; config `.gitleaks.toml`) e **Vuln scan** (Trivy filesystem). O job **Docker images** constrói as três imagens no runner **sem** as enviar ao registry.
 
-Em **push** para `main` ou `homolog` (depois do Quality), **Publish images** envia `commonroom-{postgres,api,nginx}` para o GHCR com tag = 12 caracteres do SHA do commit. **Não** corre em pull request (Skipped é esperado). O `make up` local continua a usar imagens `:dev`; o GHCR destina-se a promoção (E0-F05). Login no registry exige `packages: write` no `GITHUB_TOKEN` — se o push falhar, a permissão ainda está bloqueada na org. Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
+Em **push** para `main` ou `homolog` (depois do Quality), **Publish images** envia `commonroom-{postgres,api,nginx}` para o GHCR com tag = 12 caracteres do SHA do commit. **Não** corre em pull request (Skipped é esperado). O `make up` local continua a usar imagens `:dev`. O `GITHUB_TOKEN` da org já tem `packages: write`; o primeiro push (ensaio em `feat/infra`, tag `27ff2e83daad`) foi validado. Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
 
 Antes de abrir PR que mexe em `infra/`, rode localmente:
 
@@ -286,29 +286,32 @@ make build   # ou make up / make rebuild
 make test
 ```
 
-### 6.1 Homologação (esqueleto F05)
+### 6.1 Homologação (pull GHCR)
 
 Ficheiros: `infra/docker-compose.homolog.yaml`, `infra/.env.homolog.example` → copiar para `infra/.env.homolog` (não versionado).
 
 Este Compose **não** tem `build:`: usa `ghcr.io/<owner>/<repo>/commonroom-{postgres,api,nginx}:<IMAGE_TAG>`.  
 `IMAGE_TAG` são os **12 primeiros caracteres do SHA** do commit em que o job **Publish images** correu (push em `main` ou `homolog`, não o PR). Actualiza o valor no `.env.homolog` **da máquina** quando quiseres promover um SHA novo.
 
+`GHCR_PREFIX` só em **minúsculas** e **sem** `/` no fim (ex.: `ghcr.io/42rio-grupo-transcendence/transcendence`).
+
+Packages **privados:** `docker login ghcr.io` com PAT (`read:packages` + SSO da org se pedido). **Não** coloques o PAT no `.env.homolog`. Packages públicos: pull anónimo.
+
 ```bash
 cp infra/.env.homolog.example infra/.env.homolog
-# editar GHCR_PREFIX (minúsculas), IMAGE_TAG, senhas, FRONTEND_ORIGIN
+# editar GHCR_PREFIX, IMAGE_TAG, senhas, FRONTEND_ORIGIN
 
 # Não em paralelo com make up (porta 8080).
 make down
 make homolog-up
 make homolog-ps
-make homolog-seed
+curl -sS http://localhost:8080/api/health
+make homolog-seed   # primeira vez neste volume
 ```
 
 Volume e rede são **separados** do local (`commonroom_homolog_*`).
 
-**Estado:** o YAML e os alvos `make` estão no repo. O `docker pull` / smoke nesta stack **depende** de `packages: write` na org e de um Publish verde. Até lá, o dia a dia continua a ser `make up` (imagens `:dev`).
-
-Na VPS: `FRONTEND_ORIGIN` = URL do browser; o bind `127.0.0.1:8080` só aceita localhost — abrir a porta é um desvio consciente.
+**Estado:** Publish no GHCR e `make homolog-up` + health (`database: up`) validados numa máquina de desenvolvimento (imagens `linux/amd64`; no Mac ARM o Docker avisa e emula). VPS partilhada continua opcional; o bind `127.0.0.1:8080` só aceita localhost. Na VPS: `FRONTEND_ORIGIN` = URL do browser.
 
 ---
 

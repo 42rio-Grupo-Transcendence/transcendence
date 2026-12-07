@@ -4,7 +4,7 @@
 
 - `main` — estável; **sem push direto**.
 - Branches curtas por task: `e0-f02-pr-template`, `feat/...`, `fix/...`.
-- Não use `homolog` como “ambiente e branch mágica” sem regra escrita. Hoje a CI também roda em `homolog`, mas **não** há ambiente de homologação documentado.
+- Não use `homolog` como “ambiente e branch mágica” sem regra escrita. A CI também corre em `homolog`; promoção de imagens = Publish nessa branch (ou `main`) + `make homolog-up` com o SHA.
 
 ## Fluxo
 

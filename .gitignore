@@ -28,6 +28,3 @@ Thumbs.db
 
 backups/
 *.sql
-
-# ainda não pronto
-docs/definicao-infraestrutura.md
