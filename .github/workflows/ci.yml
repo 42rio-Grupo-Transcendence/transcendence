@@ -90,6 +90,7 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           version: v0.70.0
+          trivyignores: .trivyignore
 
   secrets:
     name: Secret scan

@@ -15,5 +15,13 @@
   },
   "devDependencies": {
     "prettier": "^3.9.10"
+  },
+  "pnpm": {
+    "overrides": {
+      "body-parser": "^2.4.0",
+      "cross-spawn": "^7.1.1",
+      "multer": "^2.5.0",
+      "effect": "^3.22.1"
+    }
   }
 }
