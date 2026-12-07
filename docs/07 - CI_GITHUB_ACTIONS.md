@@ -82,7 +82,8 @@ Localmente o e2e com banco precisa de `DATABASE_URL` apontando para um Postgres 
 
 Corre **em paralelo** com Quality (não depende do Postgres). Scan de **filesystem** do repo (`scan-type: fs`), sem puxar imagens do GHCR.
 
-- Action `aquasecurity/trivy-action@0.33.1` (versão pinada; não `:latest`).
+- Action `aquasecurity/trivy-action@v0.36.0` (prefixo `v`; não `:latest`).
+- Binário Trivy `version: v0.70.0` (releases antigas, p.ex. `v0.65.0`, já não têm assets no GitHub — o install falha com exit 1 depois de “found version”).
 - Severidade `CRITICAL,HIGH`; `ignore-unfixed: true`; `exit-code: '1'` (falha o job se houver finding com patch).
 - Falsos positivos com CVE sem correção na cadeia: `.trivyignore` pontual, não ignorar o repositório inteiro.
 
@@ -181,19 +182,20 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 ## 11. Troubleshooting rápido
 
-| Sintoma                                | Causa comum                                                                   |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `format:check` falha                   | Rodar `pnpm format` localmente e commitar                                     |
-| `migrate deploy` falha                 | Migration SQL inválida ou `DATABASE_URL` / service Postgres                   |
-| Service Postgres não sobe              | Typos em `POSTGRES_PASSWORD` ou flags `--health-timeout` (espaço, sem `:`)    |
-| **Publish images** _Skipped_ no PR     | Esperado: o job só corre em push para `main` / `homolog`                      |
-| Publish falha no login / `docker push` | Org/repo sem `GITHUB_TOKEN` a gravar packages; pedir a quem administra o repo |
-| Testes passam, app quebra no Docker    | Validar com `make rebuild` / `make test`                                      |
-| **Secret scan** / Gitleaks exit 1      | Leak real ou falso positivo; allowlist **mínima** em `.gitleaks.toml`         |
-| **Vuln scan** / Trivy exit 1           | CVE HIGH/CRITICAL com patch; `ignore-unfixed` já omite as sem correção        |
-| Auth e2e falha com P1001 / conexão     | `DATABASE_URL` e health do service Postgres; migrate tem de ter corrido       |
-| Auth e2e `403 Origin required`         | Header `Origin` = `FRONTEND_ORIGIN` do step (`http://localhost:8080`)         |
-| Typecheck TS2835 `./auth` no contracts | Imports relativos no pacote com extensão `.js` (`nodenext` na API)            |
+| Sintoma                                         | Causa comum                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `format:check` falha                            | Rodar `pnpm format` localmente e commitar                                                |
+| `migrate deploy` falha                          | Migration SQL inválida ou `DATABASE_URL` / service Postgres                              |
+| Service Postgres não sobe                       | Typos em `POSTGRES_PASSWORD` ou flags `--health-timeout` (espaço, sem `:`)               |
+| **Publish images** _Skipped_ no PR              | Esperado: o job só corre em push para `main` / `homolog`                                 |
+| Publish falha no login / `docker push`          | Org/repo sem `GITHUB_TOKEN` a gravar packages; pedir a quem administra o repo            |
+| Testes passam, app quebra no Docker             | Validar com `make rebuild` / `make test`                                                 |
+| **Secret scan** / Gitleaks exit 1               | Leak real ou falso positivo; allowlist **mínima** em `.gitleaks.toml`                    |
+| **Vuln scan** / Trivy exit 1                    | CVE HIGH/CRITICAL com patch; `ignore-unfixed` já omite as sem correção                   |
+| Vuln scan falha em “found version” / install.sh | Action ou binário sem assets no GitHub; usar `trivy-action@v0.36.0` + `version: v0.70.0` |
+| Auth e2e falha com P1001 / conexão              | `DATABASE_URL` e health do service Postgres; migrate tem de ter corrido                  |
+| Auth e2e `403 Origin required`                  | Header `Origin` = `FRONTEND_ORIGIN` do step (`http://localhost:8080`)                    |
+| Typecheck TS2835 `./auth` no contracts          | Imports relativos no pacote com extensão `.js` (`nodenext` na API)                       |
 
 ---
 
@@ -206,3 +208,4 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | 06/12/2026 | Ligação Publish → Compose homolog (`make homolog-up`, IMAGE_TAG)                                                    |
 | 06/12/2026 | Job Secret scan (Gitleaks v8.24.0) + typecheck no Quality; `.gitleaks.toml`                                         |
 | 06/12/2026 | Auth e2e com Postgres no Quality; job Vuln scan (Trivy fs)                                                          |
+| 06/12/2026 | Trivy: action `v0.36.0` + binário `v0.70.0` (assets de `v0.65.0` removidos no GitHub)                               |
