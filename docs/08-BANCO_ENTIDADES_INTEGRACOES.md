@@ -2,8 +2,8 @@
 
 > **Épico pai:** `#1` — [EPIC] EA — Definição de Arquitetura e Stack  
 > **Escopo:** estratégia de persistência, modelagem inicial de dados (E1–E6), constraints/concorrência e integrações externas  
-> **Responsável:** Julio 
-> **Status:** definição técnica pronta para validação e consolidação no Epic EA 
+> **Responsável:** Julio
+> **Status:** definição técnica pronta para validação e consolidação no Epic EA
 
 ---
 
@@ -13,12 +13,12 @@ Este documento consolida as decisões técnicas de **persistência de dados**, *
 
 ### Estado já implementado no repositório (E0)
 
-| Componente | Estado atual | Referência |
-| --- | --- | --- |
-| Banco de dados | PostgreSQL 16.x em imagem Alpine própria (`infra/postgres`), rede interna `commonroom_net`, sem porta `5432` exposta no host por padrão | [`02 - INFRA_DOCKER_POSTGRES_PRISMA.md`](02%20-%20INFRA_DOCKER_POSTGRES_PRISMA.md) |
-| ORM e migrations | Prisma 6 (`prisma` + `@prisma/client`), `PrismaService` global no NestJS, `prisma migrate deploy` no arranque do container da API e no job `Quality` da CI | [`05 - PRISMA_MIGRATIONS.md`](05%20-%20PRISMA_MIGRATIONS.md) |
-| Schema vigente | 2 modelos ativos (`User` e `Session`), 3 migrations SQL versionadas e seed idempotente com Argon2id (`make seed`) | [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) · [`apps/api/prisma/seed.ts`](../apps/api/prisma/seed.ts) |
-| Operação e backup | Volume persistente `commonroom_postgres_data`, `make backup` / `make restore FILE=...`, healthcheck `GET /api/health` com `SELECT 1` | [`definicao-infraestrutura.md`](definicao-infraestrutura.md) |
+| Componente        | Estado atual                                                                                                                                               | Referência                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Banco de dados    | PostgreSQL 16.x em imagem Alpine própria (`infra/postgres`), rede interna `commonroom_net`, sem porta `5432` exposta no host por padrão                    | [`02 - INFRA_DOCKER_POSTGRES_PRISMA.md`](02%20-%20INFRA_DOCKER_POSTGRES_PRISMA.md)                                            |
+| ORM e migrations  | Prisma 6 (`prisma` + `@prisma/client`), `PrismaService` global no NestJS, `prisma migrate deploy` no arranque do container da API e no job `Quality` da CI | [`05 - PRISMA_MIGRATIONS.md`](05%20-%20PRISMA_MIGRATIONS.md)                                                                  |
+| Schema vigente    | 2 modelos ativos (`User` e `Session`), 3 migrations SQL versionadas e seed idempotente com Argon2id (`make seed`)                                          | [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) · [`apps/api/prisma/seed.ts`](../apps/api/prisma/seed.ts) |
+| Operação e backup | Volume persistente `commonroom_postgres_data`, `make backup` / `make restore FILE=...`, healthcheck `GET /api/health` com `SELECT 1`                       | [`definicao-infraestrutura.md`](definicao-infraestrutura.md)                                                                  |
 
 > **Diretriz de entrega:** este documento define o contrato de dados alvo do produto. As tabelas dos domínios E1 a E6 **não** serão criadas em uma única migration monolítica agora — serão aplicadas de forma incremental por épico (seção 7), mantendo o `schema.prisma`, a CI e os testes sempre sincronizados.
 
@@ -61,14 +61,14 @@ Este documento consolida as decisões técnicas de **persistência de dados**, *
 
 Para manter coerência com `User` e `Session` já em produção no repositório:
 
-| Aspecto | Convenção adotada |
-| --- | --- |
-| Chaves primárias | `String @id @default(uuid())` (UUID v4) em todas as entidades principais |
-| Nomenclatura | Modelos em `PascalCase`; campos em `camelCase`; `enum` explícito no Prisma para estados finitos |
-| Timestamps | `createdAt DateTime @default(now())` obrigatório; `updatedAt DateTime @updatedAt` em entidades mutáveis |
+| Aspecto             | Convenção adotada                                                                                                                                                                                                                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chaves primárias    | `String @id @default(uuid())` (UUID v4) em todas as entidades principais                                                                                                                                                                                                                                               |
+| Nomenclatura        | Modelos em `PascalCase`; campos em `camelCase`; `enum` explícito no Prisma para estados finitos                                                                                                                                                                                                                        |
+| Timestamps          | `createdAt DateTime @default(now())` obrigatório; `updatedAt DateTime @updatedAt` em entidades mutáveis                                                                                                                                                                                                                |
 | Política de deleção | `Cascade` para vínculos estritamente dependentes (`Session`, `ClubMember`, `Vote`, `Notification`); `Restrict` para entidades referenciais com histórico compartilhado (`Media`); soft-delete (`deletedAt`) ou `SetNull` onde threads/auditoria precisam sobreviver (`Post`, `Comment`, `Message`, `ModerationAction`) |
-| Paginação | Cursor-based por `(createdAt, id)` para listas em tempo real e feeds (`Message`, `Notification`, `Post`); paginação com filtros/ordenação para busca avançada (`Media`, `Club`, `User`) |
-| Segredos e PII | Nunca retornar `passwordHash` ou `refreshTokenHash`; usar `select` explícito nas consultas públicas |
+| Paginação           | Cursor-based por `(createdAt, id)` para listas em tempo real e feeds (`Message`, `Notification`, `Post`); paginação com filtros/ordenação para busca avançada (`Media`, `Club`, `User`)                                                                                                                                |
+| Segredos e PII      | Nunca retornar `passwordHash` ou `refreshTokenHash`; usar `select` explícito nas consultas públicas                                                                                                                                                                                                                    |
 
 ---
 
@@ -78,14 +78,14 @@ O domínio do CommonRoom contempla as **20 entidades planejadas no PRD**, acresc
 
 ### 3.1 Visão geral das entidades por épico
 
-| Épico | Domínio | Entidades | Estado atual |
-| --- | --- | --- | --- |
-| **E0 / E1** | Identidade, sessão e social | `User`, `Session`, `Friendship` | `User` e `Session` implementados; `Friendship` e campos de perfil planejados |
-| **E2** | Catálogo unificado e busca | `Media`, `MediaMetadata` | Planejado |
-| **E3** | Clubes, ciclos e enquetes | `Club`, `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote` | Planejado |
-| **E4** | Progresso, anti-spoiler e avaliações | `Progress`, `Post`, `Comment`, `Review`, `Rating` *(+ `Like` opcional)* | Planejado |
-| **E5** | Tempo real e notificações | `Message` *(clubes)*, `Notification` | Planejado |
-| **E6** | ML, gamificação e moderação | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction` | Planejado |
+| Épico       | Domínio                              | Entidades                                                                 | Estado atual                                                                 |
+| ----------- | ------------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **E0 / E1** | Identidade, sessão e social          | `User`, `Session`, `Friendship`                                           | `User` e `Session` implementados; `Friendship` e campos de perfil planejados |
+| **E2**      | Catálogo unificado e busca           | `Media`, `MediaMetadata`                                                  | Planejado                                                                    |
+| **E3**      | Clubes, ciclos e enquetes            | `Club`, `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote` | Planejado                                                                    |
+| **E4**      | Progresso, anti-spoiler e avaliações | `Progress`, `Post`, `Comment`, `Review`, `Rating` _(+ `Like` opcional)_   | Planejado                                                                    |
+| **E5**      | Tempo real e notificações            | `Message` _(clubes)_, `Notification`                                      | Planejado                                                                    |
+| **E6**      | ML, gamificação e moderação          | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction`         | Planejado                                                                    |
 
 ### 3.2 Diagramas Entidade-Relacionamento (ERD)
 
@@ -354,14 +354,14 @@ erDiagram
 
 #### E1 — Identidade, Sessão e Social
 
-- **`User`** *(existente — a evoluir em E1)*: mantém `id`, `username`, `email`, `passwordHash`, `createdAt`, `updatedAt`. Em E1 recebe campos de perfil e gestão padrão de usuário: `displayName`, `bio`, `avatarUrl`, `isOnline` (ou presença híbrida via Socket.IO + `lastSeenAt`) e `role` (`USER | ADMIN`).
-- **`Session`** *(existente — estável)*: controle de sessões independentes com `refreshTokenHash` (SHA-256), `expiresAt` e `revokedAt`, conforme [`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md).
+- **`User`** _(existente — a evoluir em E1)_: mantém `id`, `username`, `email`, `passwordHash`, `createdAt`, `updatedAt`. Em E1 recebe campos de perfil e gestão padrão de usuário: `displayName`, `bio`, `avatarUrl`, `isOnline` (ou presença híbrida via Socket.IO + `lastSeenAt`) e `role` (`USER | ADMIN`).
+- **`Session`** _(existente — estável)_: controle de sessões independentes com `refreshTokenHash` (SHA-256), `expiresAt` e `revokedAt`, conforme [`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md).
 - **`Friendship`**: representa solicitação, amizade aceita ou bloqueio entre dois usuários (`requesterId`, `addresseeId`, `status`: `PENDING | ACCEPTED | BLOCKED`, `pairKey` canônico derivado dos dois UUIDs ordenados).
 
 #### E2 — Catálogo Unificado de Mídia
 
 - **`Media`**: entidade canônica única para os 4 formatos suportados (`type`: `BOOK | MOVIE | SERIES | ANIME`). Armazena os campos comuns e indexáveis para busca e progresso: `title`, `originalTitle`, `synopsis`, `coverUrl`, `releaseYear`, `progressUnit` (`PAGE | CHAPTER | MINUTE | EPISODE | PERCENT`), `totalUnits`, `externalSource` (`LOCAL | TMDB | OPEN_LIBRARY | GOOGLE_BOOKS | ANILIST | JIKAN`), `externalId` e `syncedAt`.
-- **`MediaMetadata`**: relação 1:1 com `Media`. Centraliza atributos específicos por tipo (ex.: ISBN/editora/páginas para livro; diretor/elenco/duração para filme; temporadas/episódios/status para série e anime), expondo `genres` e `creators` como arrays indexáveis (para filtros de *Advanced Search*) e `attributes` em `JSONB` para metadados complementares.
+- **`MediaMetadata`**: relação 1:1 com `Media`. Centraliza atributos específicos por tipo (ex.: ISBN/editora/páginas para livro; diretor/elenco/duração para filme; temporadas/episódios/status para série e anime), expondo `genres` e `creators` como arrays indexáveis (para filtros de _Advanced Search_) e `attributes` em `JSONB` para metadados complementares.
 
 #### E3 — Clubes, Ciclos e Enquetes
 
@@ -378,7 +378,7 @@ erDiagram
 - **`Post`**: tópico de discussão dentro de um `Club` (opcionalmente vinculado a `Cycle` e `Checkpoint`). Possui `checkpointId` e/ou `spoilerThreshold` (valor numérico na unidade da mídia) para **autorização anti-spoiler no backend**: usuários cujo `Progress` está abaixo do limite não recebem o conteúdo protegido pela API.
 - **`Comment`**: comentários vinculados a um `Post` ou a uma `Review` (exatamente um alvo preenchido), com suporte opcional a resposta (`parentId`) e soft-delete (`deletedAt`) para não quebrar fios de discussão.
 - **`Rating` e `Review`**: mantidos como entidades separadas conforme o PRD — permite que o usuário dê uma nota rápida (`Rating`, escala `1.0` a `5.0`, passos de `0.5`) sem obrigar resenha escrita, e publique uma resenha completa (`Review`, com flag `containsSpoiler`) de forma independente.
-- **`Like` *(extensão leve em E4)***: caso o fluxo de curtidas em posts/reviews/comentários entre no MVP de E4, será modelado como entidade associativa única `(userId, targetType, targetId)` com índice único para idempotência.
+- **`Like` _(extensão leve em E4)_**: caso o fluxo de curtidas em posts/reviews/comentários entre no MVP de E4, será modelado como entidade associativa única `(userId, targetType, targetId)` com índice único para idempotência.
 
 #### E5 — Tempo Real (Chat de Clubes) e Notificações
 
@@ -397,19 +397,19 @@ erDiagram
 
 ### 3.4 Matriz de relacionamentos e políticas de exclusão
 
-| Relação | Cardinalidade | Política `onDelete` | Justificativa |
-| --- | --- | --- | --- |
-| `User` → `Session` | 1:N | `Cascade` | Já implementada; sessões não existem sem usuário |
-| `User` → `Friendship` | 1:N (2 FKs) | `Cascade` | Remoção de conta encerra vínculos de amizade |
-| `Media` → `MediaMetadata` | 1:1 | `Cascade` | Metadados pertencem exclusivamente ao título |
-| `Media` → `Cycle` / `Review` / `Rating` | 1:N | `Restrict` | Impede apagar mídia já referenciada em histórico comunitário |
-| `Club` → `ClubMember` / `Poll` / `Message` | 1:N | `Cascade` | Artefatos internos pertencem ao ciclo de vida do clube |
-| `Club` → `Cycle` → `Checkpoint` | 1:N → 1:N | `Cascade` | Estrutura hierárquica do clube |
-| `Poll` → `PollOption` → `Vote` | 1:N → 1:N | `Cascade` | Votos e opções dependem da enquete |
-| `User` → `Post` / `Comment` / `Message` | 1:N | `SetNull` + `deletedAt` | Preserva integridade de discussões/chat ("usuário removido") |
-| `User` → `Progress` / `Notification` / `UserReward` | 1:N | `Cascade` | Dados estritamente pessoais do usuário |
-| `Reward` → `UserReward` | 1:N | `Restrict` | Evita perda silenciosa de conquistas já concedidas |
-| `User` (actor) → `ModerationAction` | 1:N | `SetNull` | Mantém trilha de auditoria intacta |
+| Relação                                             | Cardinalidade | Política `onDelete`     | Justificativa                                                |
+| --------------------------------------------------- | ------------- | ----------------------- | ------------------------------------------------------------ |
+| `User` → `Session`                                  | 1:N           | `Cascade`               | Já implementada; sessões não existem sem usuário             |
+| `User` → `Friendship`                               | 1:N (2 FKs)   | `Cascade`               | Remoção de conta encerra vínculos de amizade                 |
+| `Media` → `MediaMetadata`                           | 1:1           | `Cascade`               | Metadados pertencem exclusivamente ao título                 |
+| `Media` → `Cycle` / `Review` / `Rating`             | 1:N           | `Restrict`              | Impede apagar mídia já referenciada em histórico comunitário |
+| `Club` → `ClubMember` / `Poll` / `Message`          | 1:N           | `Cascade`               | Artefatos internos pertencem ao ciclo de vida do clube       |
+| `Club` → `Cycle` → `Checkpoint`                     | 1:N → 1:N     | `Cascade`               | Estrutura hierárquica do clube                               |
+| `Poll` → `PollOption` → `Vote`                      | 1:N → 1:N     | `Cascade`               | Votos e opções dependem da enquete                           |
+| `User` → `Post` / `Comment` / `Message`             | 1:N           | `SetNull` + `deletedAt` | Preserva integridade de discussões/chat ("usuário removido") |
+| `User` → `Progress` / `Notification` / `UserReward` | 1:N           | `Cascade`               | Dados estritamente pessoais do usuário                       |
+| `Reward` → `UserReward`                             | 1:N           | `Restrict`              | Evita perda silenciosa de conquistas já concedidas           |
+| `User` (actor) → `ModerationAction`                 | 1:N           | `SetNull`               | Mantém trilha de auditoria intacta                           |
 
 ---
 
@@ -417,37 +417,37 @@ erDiagram
 
 ### 4.1 Constraints críticas (integridade no banco)
 
-| Entidade | Constraint | Definição técnica (Prisma / SQL) | Regra garantida |
-| --- | --- | --- | --- |
-| `User` | Unicidade de conta | `email @unique`, `username @unique` *(já existente)* | Sem contas duplicadas; email normalizado em lowercase na API |
-| `Friendship` | Sem duplicidade bidirecional nem auto-amizade | `pairKey @unique` (ex.: `min(a,b) + ":" + max(a,b)`) + `CHECK ("requesterId" <> "addresseeId")` | Impede `A→B` e `B→A` simultâneos e auto-solicitação |
-| `Media` | Unicidade por fonte externa | `@@unique([externalSource, externalId])` *(com `externalId` não nulo para fontes externas)* | Evita duplicação do mesmo título ao importar APIs externas |
-| `Club` | Slug único | `slug @unique` | URLs canônicas únicas por clube |
-| `ClubMember` | Filiação única | `@@unique([clubId, userId])` | Usuário não pode entrar duas vezes no mesmo clube |
-| `Cycle` | Um ciclo ativo por clube (MVP) | Índice parcial SQL: `CREATE UNIQUE INDEX cycle_one_active_per_club ON "Cycle" ("clubId") WHERE status = 'ACTIVE'` | Garante no máximo 1 ciclo ativo por clube |
-| `Checkpoint` | Ordem única no ciclo | `@@unique([cycleId, order])` | Impede dois marcos na mesma posição |
-| `Vote` | Voto único por enquete | `@@unique([pollId, userId])` | Impede voto duplicado em enquetes de escolha única |
-| `Progress` | Um progresso por mídia + limites | `@@unique([userId, mediaId])` + `CHECK ("currentValue" >= 0 AND percentage >= 0 AND percentage <= 100)` | Consistência do avanço e base confiável para anti-spoiler |
-| `Rating` | Uma nota por mídia + faixa | `@@unique([userId, mediaId])` + `CHECK (score >= 1.0 AND score <= 5.0)` | Evita inflação artificial de média |
-| `Review` | Uma resenha por mídia | `@@unique([userId, mediaId])` *(onde `deletedAt IS NULL`, via índice parcial se houver soft-delete)* | Uma resenha ativa por usuário em cada título |
-| `Comment` | Alvo exclusivo | `CHECK (("postId" IS NOT NULL)::int + ("reviewId" IS NOT NULL)::int = 1)` | Comentário pertence ou a um `Post` ou a uma `Review` |
-| `UserReward` | Conquista única | `@@unique([userId, rewardId])` | Impede concessão duplicada de badge |
+| Entidade     | Constraint                                    | Definição técnica (Prisma / SQL)                                                                                  | Regra garantida                                              |
+| ------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `User`       | Unicidade de conta                            | `email @unique`, `username @unique` _(já existente)_                                                              | Sem contas duplicadas; email normalizado em lowercase na API |
+| `Friendship` | Sem duplicidade bidirecional nem auto-amizade | `pairKey @unique` (ex.: `min(a,b) + ":" + max(a,b)`) + `CHECK ("requesterId" <> "addresseeId")`                   | Impede `A→B` e `B→A` simultâneos e auto-solicitação          |
+| `Media`      | Unicidade por fonte externa                   | `@@unique([externalSource, externalId])` _(com `externalId` não nulo para fontes externas)_                       | Evita duplicação do mesmo título ao importar APIs externas   |
+| `Club`       | Slug único                                    | `slug @unique`                                                                                                    | URLs canônicas únicas por clube                              |
+| `ClubMember` | Filiação única                                | `@@unique([clubId, userId])`                                                                                      | Usuário não pode entrar duas vezes no mesmo clube            |
+| `Cycle`      | Um ciclo ativo por clube (MVP)                | Índice parcial SQL: `CREATE UNIQUE INDEX cycle_one_active_per_club ON "Cycle" ("clubId") WHERE status = 'ACTIVE'` | Garante no máximo 1 ciclo ativo por clube                    |
+| `Checkpoint` | Ordem única no ciclo                          | `@@unique([cycleId, order])`                                                                                      | Impede dois marcos na mesma posição                          |
+| `Vote`       | Voto único por enquete                        | `@@unique([pollId, userId])`                                                                                      | Impede voto duplicado em enquetes de escolha única           |
+| `Progress`   | Um progresso por mídia + limites              | `@@unique([userId, mediaId])` + `CHECK ("currentValue" >= 0 AND percentage >= 0 AND percentage <= 100)`           | Consistência do avanço e base confiável para anti-spoiler    |
+| `Rating`     | Uma nota por mídia + faixa                    | `@@unique([userId, mediaId])` + `CHECK (score >= 1.0 AND score <= 5.0)`                                           | Evita inflação artificial de média                           |
+| `Review`     | Uma resenha por mídia                         | `@@unique([userId, mediaId])` _(onde `deletedAt IS NULL`, via índice parcial se houver soft-delete)_              | Uma resenha ativa por usuário em cada título                 |
+| `Comment`    | Alvo exclusivo                                | `CHECK (("postId" IS NOT NULL)::int + ("reviewId" IS NOT NULL)::int = 1)`                                         | Comentário pertence ou a um `Post` ou a uma `Review`         |
+| `UserReward` | Conquista única                               | `@@unique([userId, rewardId])`                                                                                    | Impede concessão duplicada de badge                          |
 
 ### 4.2 Pontos de concorrência e estratégias de proteção
 
-| Cenário concorrente | Risco | Estratégia adotada |
-| --- | --- | --- |
-| **Rotação de refresh token (`Session`)** | Duas requisições paralelas renovarem o mesmo token | **Já implementado:** `updateMany` condicional validando `refreshTokenHash`, `revokedAt: null` e `expiresAt > now` ([`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md)) |
-| **Votação simultânea e fechamento de `Poll`** | Duplo voto ou voto aceito após o encerramento | Transação Prisma validando `Poll.status === 'OPEN'` e `closesAt > now()` + `@@unique([pollId, userId])` (ou `upsert` quando troca de voto for permitida antes do encerramento) |
-| **Importação concorrente da mesma mídia (`Media`)** | Dois usuários selecionam o mesmo título externo no mesmo instante → erro `P2002` | `upsert` atômico por `(externalSource, externalId)` com fallback de leitura caso ocorra conflito em corrida de inserção |
-| **Gestão de papéis em `ClubMember`** | Último `OWNER` sair ou ser rebaixado simultaneamente, deixando clube órfão | Transação com bloqueio de linha (`SELECT ... FOR UPDATE` nos registros de `OWNER` do clube) antes de rebaixar/remover |
-| **Atualização de `Progress` e leitura anti-spoiler** | Usuário tentar ler `Post` acima do seu progresso real | **Autorização 100% server-side:** a API consulta `Progress` do usuário autenticado e oculta/bloqueia o conteúdo de `Post`/`Comment` cujo `checkpoint.targetValue` (ou `spoilerThreshold`) exceda o progresso atual (exceto autor/moderador conforme regra de produto) |
-| **Chat de clube (`Message`) + reconexão Socket.IO** | Perda ou duplicação de mensagens durante queda de conexão | Persistir primeiro no PostgreSQL para gerar `(createdAt, id)` canônico e só então emitir o evento Socket.IO; na reconexão, cliente ressincroniza via REST usando cursor do último `(createdAt, id)` recebido |
-| **Concessão de `UserReward` e moderação assíncrona** | Retries de eventos gerarem badges ou ações duplicadas | Escrita idempotente (`createMany({ skipDuplicates: true })` / `upsert`) e registro auditável em `ModerationAction` |
+| Cenário concorrente                                  | Risco                                                                            | Estratégia adotada                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rotação de refresh token (`Session`)**             | Duas requisições paralelas renovarem o mesmo token                               | **Já implementado:** `updateMany` condicional validando `refreshTokenHash`, `revokedAt: null` e `expiresAt > now` ([`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md))                                                                                            |
+| **Votação simultânea e fechamento de `Poll`**        | Duplo voto ou voto aceito após o encerramento                                    | Transação Prisma validando `Poll.status === 'OPEN'` e `closesAt > now()` + `@@unique([pollId, userId])` (ou `upsert` quando troca de voto for permitida antes do encerramento)                                                                                        |
+| **Importação concorrente da mesma mídia (`Media`)**  | Dois usuários selecionam o mesmo título externo no mesmo instante → erro `P2002` | `upsert` atômico por `(externalSource, externalId)` com fallback de leitura caso ocorra conflito em corrida de inserção                                                                                                                                               |
+| **Gestão de papéis em `ClubMember`**                 | Último `OWNER` sair ou ser rebaixado simultaneamente, deixando clube órfão       | Transação com bloqueio de linha (`SELECT ... FOR UPDATE` nos registros de `OWNER` do clube) antes de rebaixar/remover                                                                                                                                                 |
+| **Atualização de `Progress` e leitura anti-spoiler** | Usuário tentar ler `Post` acima do seu progresso real                            | **Autorização 100% server-side:** a API consulta `Progress` do usuário autenticado e oculta/bloqueia o conteúdo de `Post`/`Comment` cujo `checkpoint.targetValue` (ou `spoilerThreshold`) exceda o progresso atual (exceto autor/moderador conforme regra de produto) |
+| **Chat de clube (`Message`) + reconexão Socket.IO**  | Perda ou duplicação de mensagens durante queda de conexão                        | Persistir primeiro no PostgreSQL para gerar `(createdAt, id)` canônico e só então emitir o evento Socket.IO; na reconexão, cliente ressincroniza via REST usando cursor do último `(createdAt, id)` recebido                                                          |
+| **Concessão de `UserReward` e moderação assíncrona** | Retries de eventos gerarem badges ou ações duplicadas                            | Escrita idempotente (`createMany({ skipDuplicates: true })` / `upsert`) e registro auditável em `ModerationAction`                                                                                                                                                    |
 
 ### 4.3 Índices estratégicos planejados
 
-- **Busca avançada (`E2` / *Advanced Search*):**
+- **Busca avançada (`E2` / _Advanced Search_):**
   - `Media(type, releaseYear)` e índice GIN (`pg_trgm`) em `Media(title)` e `Club(name)` para busca parcial case-insensitive rápida.
   - `MediaMetadata(genres)` com índice GIN para filtragem por gênero.
 - **Leitura temporal quente (`E3`–`E5`):**
@@ -465,26 +465,26 @@ erDiagram
 
 ### 5.1 Mapa de integrações por necessidade do produto
 
-| Domínio / Módulo | Opção principal adotada | Alternativa avaliada | Natureza |
-| --- | --- | --- | --- |
-| **Catálogo — Filmes e Séries** | **TMDB API** (v3) | OMDb API | Externa (REST) |
-| **Catálogo — Livros** | **Open Library API** | Google Books API | Externa (REST) |
-| **Catálogo — Anime** | **AniList GraphQL API** | Jikan API (MyAnimeList) | Externa (GraphQL / REST) |
-| **Moderação de conteúdo IA (1 pt)** | **Híbrida via interface `ModerationProvider`:** API externa gratuita (ex.: OpenAI Moderation ou Perspective API) + fallback local (regras/classificador leve) | Apenas API paga externa | Externa opcional + fallback local |
-| **Recomendação com ML (2 pts)** | **Serviço/worker interno** (módulo TypeScript no NestJS ou serviço Python/FastAPI no Compose lendo do Postgres) | API externa de recomendação | Interna (zero dependência externa) |
-| **Upload de avatares / capas** | **Armazenamento local em volume Docker** servido pelo Nginx (`/uploads/...`) | AWS S3 / Cloudflare R2 / Cloudinary | Interna (self-contained) |
-| **E-mail transacional** | **Fora do escopo do MVP** | Resend / SMTP | Não adotada no M1 |
+| Domínio / Módulo                    | Opção principal adotada                                                                                                                                       | Alternativa avaliada                | Natureza                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------- |
+| **Catálogo — Filmes e Séries**      | **TMDB API** (v3)                                                                                                                                             | OMDb API                            | Externa (REST)                     |
+| **Catálogo — Livros**               | **Open Library API**                                                                                                                                          | Google Books API                    | Externa (REST)                     |
+| **Catálogo — Anime**                | **AniList GraphQL API**                                                                                                                                       | Jikan API (MyAnimeList)             | Externa (GraphQL / REST)           |
+| **Moderação de conteúdo IA (1 pt)** | **Híbrida via interface `ModerationProvider`:** API externa gratuita (ex.: OpenAI Moderation ou Perspective API) + fallback local (regras/classificador leve) | Apenas API paga externa             | Externa opcional + fallback local  |
+| **Recomendação com ML (2 pts)**     | **Serviço/worker interno** (módulo TypeScript no NestJS ou serviço Python/FastAPI no Compose lendo do Postgres)                                               | API externa de recomendação         | Interna (zero dependência externa) |
+| **Upload de avatares / capas**      | **Armazenamento local em volume Docker** servido pelo Nginx (`/uploads/...`)                                                                                  | AWS S3 / Cloudflare R2 / Cloudinary | Interna (self-contained)           |
+| **E-mail transacional**             | **Fora do escopo do MVP**                                                                                                                                     | Resend / SMTP                       | Não adotada no M1                  |
 
 ### 5.2 Avaliação de custos, limites, segurança e riscos
 
-| Integração | Custo | Auth / Secret | Rate limits e restrições conhecidas | Riscos principais | Mitigação |
-| --- | --- | --- | --- | --- | --- |
-| **TMDB API** | Gratuito (uso não comercial/acadêmico) | `TMDB_API_READ_TOKEN` (ou `TMDB_API_KEY`) via `infra/.env` | ~40–50 req/s (limite brando sujeito a throttling); exige atribuição visual/crédito à TMDB; URLs de imagem via CDN própria | Indisponibilidade na banca; mudança de chave; limite em buscas sem debounce | Cache local canônico (`Media`), debounce no frontend, timeout de 4 s, seed local com filmes/séries |
-| **Open Library API** | Gratuito e aberto | Nenhuma chave obrigatória (enviar `User-Agent` identificando o projeto) | Uso justo (~100 req / 5 min recomendado em endpoints de busca); metadados ocasionalmente incompletos (ex.: número de páginas ausente) | Latência variável e registros sem capa ou sem contagem de páginas | Normalizador defensivo (fallback `progressUnit = PERCENT` se páginas faltarem), cache local e opção de fallback para **Google Books API** (`GOOGLE_BOOKS_API_KEY` opcional, cota gratuita diária) |
-| **AniList GraphQL API** | Gratuito | Não exige token para leitura pública | 90 req/min (reduzido dinamicamente em períodos de carga); consultas GraphQL bem estruturadas com contagem de episódios | Throttling (HTTP `429`) em picos de busca | Queries enxutas, respeito ao header `Retry-After`, cache local (`Media`) e alternativa de adapter **Jikan** (~3 req/s, 60 req/min) |
-| **Moderação IA** | Gratuito (free tier) / custo zero no fallback local | `MODERATION_API_KEY` opcional em `infra/.env` | Free tiers possuem limite de requisições/minuto e política de dados (não enviar dados sensíveis/PII) | Chave expirada, bloqueio de rede ou latência travando criação de posts/mensagens | Encapsular atrás de `ModerationProvider`; executar com timeout curto ou assíncrono em fila leve; fallback determinístico local garante demonstração funcional mesmo sem internet |
-| **Recomendação ML (Interno)** | Custo zero | Credenciais internas do Postgres na rede Docker | Limitado apenas a CPU/memória do host local da avaliação | Modelo pesado atrasar requests HTTP | Pré-cálculo assíncrono/periódico (ex.: filtragem colaborativa / similaridade por gêneros + `Rating` + `RecommendationEvent`), retornando resultados cacheados rapidamente |
-| **Avatares locais (Volume Docker)** | Custo zero | Nenhuma credencial externa | Espaço em disco local; exige backup do volume se desejado fora do banco | Upload malicioso (XSS via SVG, arquivos gigantes, path traversal) | Aceitar apenas `JPEG/PNG/WEBP` validados por magic bytes, limite rígido (ex.: 2 MB), renomear arquivo para UUID e servir via Nginx com cabeçalhos seguros |
+| Integração                          | Custo                                               | Auth / Secret                                                           | Rate limits e restrições conhecidas                                                                                                   | Riscos principais                                                                | Mitigação                                                                                                                                                                                         |
+| ----------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TMDB API**                        | Gratuito (uso não comercial/acadêmico)              | `TMDB_API_READ_TOKEN` (ou `TMDB_API_KEY`) via `infra/.env`              | ~40–50 req/s (limite brando sujeito a throttling); exige atribuição visual/crédito à TMDB; URLs de imagem via CDN própria             | Indisponibilidade na banca; mudança de chave; limite em buscas sem debounce      | Cache local canônico (`Media`), debounce no frontend, timeout de 4 s, seed local com filmes/séries                                                                                                |
+| **Open Library API**                | Gratuito e aberto                                   | Nenhuma chave obrigatória (enviar `User-Agent` identificando o projeto) | Uso justo (~100 req / 5 min recomendado em endpoints de busca); metadados ocasionalmente incompletos (ex.: número de páginas ausente) | Latência variável e registros sem capa ou sem contagem de páginas                | Normalizador defensivo (fallback `progressUnit = PERCENT` se páginas faltarem), cache local e opção de fallback para **Google Books API** (`GOOGLE_BOOKS_API_KEY` opcional, cota gratuita diária) |
+| **AniList GraphQL API**             | Gratuito                                            | Não exige token para leitura pública                                    | 90 req/min (reduzido dinamicamente em períodos de carga); consultas GraphQL bem estruturadas com contagem de episódios                | Throttling (HTTP `429`) em picos de busca                                        | Queries enxutas, respeito ao header `Retry-After`, cache local (`Media`) e alternativa de adapter **Jikan** (~3 req/s, 60 req/min)                                                                |
+| **Moderação IA**                    | Gratuito (free tier) / custo zero no fallback local | `MODERATION_API_KEY` opcional em `infra/.env`                           | Free tiers possuem limite de requisições/minuto e política de dados (não enviar dados sensíveis/PII)                                  | Chave expirada, bloqueio de rede ou latência travando criação de posts/mensagens | Encapsular atrás de `ModerationProvider`; executar com timeout curto ou assíncrono em fila leve; fallback determinístico local garante demonstração funcional mesmo sem internet                  |
+| **Recomendação ML (Interno)**       | Custo zero                                          | Credenciais internas do Postgres na rede Docker                         | Limitado apenas a CPU/memória do host local da avaliação                                                                              | Modelo pesado atrasar requests HTTP                                              | Pré-cálculo assíncrono/periódico (ex.: filtragem colaborativa / similaridade por gêneros + `Rating` + `RecommendationEvent`), retornando resultados cacheados rapidamente                         |
+| **Avatares locais (Volume Docker)** | Custo zero                                          | Nenhuma credencial externa                                              | Espaço em disco local; exige backup do volume se desejado fora do banco                                                               | Upload malicioso (XSS via SVG, arquivos gigantes, path traversal)                | Aceitar apenas `JPEG/PNG/WEBP` validados por magic bytes, limite rígido (ex.: 2 MB), renomear arquivo para UUID e servir via Nginx com cabeçalhos seguros                                         |
 
 ### 5.3 Diretrizes obrigatórias de segurança e operação das integrações
 
@@ -498,7 +498,7 @@ Em conformidade com [`definicao-infraestrutura.md`](definicao-infraestrutura.md)
 
 ## 6. Estratégia inicial de catálogo externo vs local
 
-### 6.1 Arquitetura híbrida: *Search External → Lazy Import → Local Canonical Cache*
+### 6.1 Arquitetura híbrida: _Search External → Lazy Import → Local Canonical Cache_
 
 Para equilibrar a amplitude do catálogo (livros, filmes, séries e anime) com performance, integridade referencial e confiabilidade na avaliação da 42, o CommonRoom adota um **catálogo híbrido com banco local como fonte única de verdade**.
 
@@ -523,7 +523,7 @@ flowchart LR
 
 1. **Fonte de verdade local:** nenhuma tabela do domínio (`Cycle`, `Progress`, `Review`, `Rating`, `PollOption`, `RecommendationEvent`) armazena IDs externos soltos. Toda referência interna aponta exclusivamente para `Media.id` (UUID no PostgreSQL).
 2. **Padrão Adapter por tipo de mídia:** o módulo `CatalogModule` expõe uma interface única `MediaCatalogProvider` (`search`, `findByExternalId`), implementada por provedores isolados (`TmdbProvider`, `OpenLibraryProvider`, `AniListProvider`), normalizando formatos distintos para um contrato único.
-3. **Importação sob demanda (*Lazy Upsert*):** buscar um título não grava dezenas de resultados irrelevantes no banco. A persistência em `Media` + `MediaMetadata` ocorre somente quando o usuário interage de fato com o título (abre detalhes persistíveis, inicia progresso, cria ciclo, vota/propõe em enquete ou avalia).
+3. **Importação sob demanda (_Lazy Upsert_):** buscar um título não grava dezenas de resultados irrelevantes no banco. A persistência em `Media` + `MediaMetadata` ocorre somente quando o usuário interage de fato com o título (abre detalhes persistíveis, inicia progresso, cria ciclo, vota/propõe em enquete ou avalia).
 4. **Atualização controlada (`syncedAt`):** títulos já persistidos são servidos diretamente do PostgreSQL. Uma revalidação externa opcional só ocorre após TTL longo (ex.: 14–30 dias) ou sob gatilho explícito, preservando cotas das APIs externas.
 5. **Garantia de funcionamento offline e na avaliação 42:**
    - O `apps/api/prisma/seed.ts` será expandido incrementalmente para pré-popular um conjunto curado de títulos nos 4 formatos (`BOOK`, `MOVIE`, `SERIES`, `ANIME`), além de usuários, clube e ciclo de demonstração.
@@ -536,15 +536,15 @@ flowchart LR
 
 Em vez de introduzir ~20 tabelas de uma vez durante o M0, o schema Prisma evoluirá junto com a implementação de cada épico de produto, preservando PRs pequenos, testes focados e a CI sempre verde:
 
-| Etapa | Épico | Entidades / alterações no `schema.prisma` | Validação mínima na entrega |
-| --- | --- | --- | --- |
-| **Atual** | **E0** | `User`, `Session` *(já aplicadas em 3 migrations)* | `migrate deploy` + `auth.db.e2e-spec.ts` |
-| **Fase 1** | **E1** | Expansão de `User` (perfil, avatar, presença) + `Friendship` | Constraints de `pairKey` + testes de amizade/perfil |
-| **Fase 2** | **E2** | `Media`, `MediaMetadata` + extensões/índices de busca (`pg_trgm`) | Lazy upsert concorrente + testes de busca avançada + seed de catálogo |
-| **Fase 3** | **E3** | `Club`, `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote` | Índice parcial de ciclo ativo + concorrência em votos e `OWNER` |
-| **Fase 4** | **E4** | `Progress`, `Post`, `Comment`, `Review`, `Rating` *(+ `Like` se confirmado)* | Testes de autorização anti-spoiler server-side + bounds de progresso/nota |
-| **Fase 5** | **E5** | `Message` (chat de clubes), `Notification` | Testes de paginação por cursor + reconexão Socket.IO |
-| **Fase 6** | **E6** | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction` | Idempotência de conquistas/moderação + pipeline de recomendação |
+| Etapa      | Épico  | Entidades / alterações no `schema.prisma`                                    | Validação mínima na entrega                                               |
+| ---------- | ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Atual**  | **E0** | `User`, `Session` _(já aplicadas em 3 migrations)_                           | `migrate deploy` + `auth.db.e2e-spec.ts`                                  |
+| **Fase 1** | **E1** | Expansão de `User` (perfil, avatar, presença) + `Friendship`                 | Constraints de `pairKey` + testes de amizade/perfil                       |
+| **Fase 2** | **E2** | `Media`, `MediaMetadata` + extensões/índices de busca (`pg_trgm`)            | Lazy upsert concorrente + testes de busca avançada + seed de catálogo     |
+| **Fase 3** | **E3** | `Club`, `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote`    | Índice parcial de ciclo ativo + concorrência em votos e `OWNER`           |
+| **Fase 4** | **E4** | `Progress`, `Post`, `Comment`, `Review`, `Rating` _(+ `Like` se confirmado)_ | Testes de autorização anti-spoiler server-side + bounds de progresso/nota |
+| **Fase 5** | **E5** | `Message` (chat de clubes), `Notification`                                   | Testes de paginação por cursor + reconexão Socket.IO                      |
+| **Fase 6** | **E6** | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction`            | Idempotência de conquistas/moderação + pipeline de recomendação           |
 
 Em todas as fases, permanecem obrigatórias as regras de [`05 - PRISMA_MIGRATIONS.md`](05%20-%20PRISMA_MIGRATIONS.md): nunca editar migrations já integradas em `main`, executar `make backup` antes de migrations destrutivas e validar `prisma migrate deploy` tanto localmente (`make up`) quanto no job `Quality` da CI.
 
@@ -561,12 +561,12 @@ Em todas as fases, permanecem obrigatórias as regras de [`05 - PRISMA_MIGRATION
 
 ### Riscos técnicos e decisões complementares no fechamento do Epic EA
 
-| Ponto em aberto / risco | Impacto | Dono sugerido para alinhamento |
-| --- | --- | --- |
-| Definição final do motor de ML (worker TypeScript no NestJS vs serviço Python/FastAPI no Compose) | Define se haverá um 4º serviço no `docker-compose.yaml` e como ele lerá o PostgreSQL | Arquitetura + Data + Infra |
-| Escolha definitiva do provedor principal de Moderação IA (API free tier vs classificador local) | Define necessidade de chave externa em `infra/.env.example` e requisitos de latência | Data + Backend |
-| Confirmação de curtidas (`Like`) e feed de atividades (derivado via queries vs tabela dedicada) no escopo do M1 | Pequeno ajuste no schema de E4 | Produto + Data |
-| Política de exposição de `GET /api/users` e privacidade de perfis (já apontada em [`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md)) | Alinhar permissões de leitura antes de expandir `User` e `Friendship` em E1 | Backend + Segurança |
+| Ponto em aberto / risco                                                                                                                   | Impacto                                                                              | Dono sugerido para alinhamento |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |
+| Definição final do motor de ML (worker TypeScript no NestJS vs serviço Python/FastAPI no Compose)                                         | Define se haverá um 4º serviço no `docker-compose.yaml` e como ele lerá o PostgreSQL | Arquitetura + Data + Infra     |
+| Escolha definitiva do provedor principal de Moderação IA (API free tier vs classificador local)                                           | Define necessidade de chave externa em `infra/.env.example` e requisitos de latência | Data + Backend                 |
+| Confirmação de curtidas (`Like`) e feed de atividades (derivado via queries vs tabela dedicada) no escopo do M1                           | Pequeno ajuste no schema de E4                                                       | Produto + Data                 |
+| Política de exposição de `GET /api/users` e privacidade de perfis (já apontada em [`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md)) | Alinhar permissões de leitura antes de expandir `User` e `Friendship` em E1          | Backend + Segurança            |
 
 ---
 
@@ -574,14 +574,14 @@ Em todas as fases, permanecem obrigatórias as regras de [`05 - PRISMA_MIGRATION
 
 ### Subtasks
 
-- [x] Definir tecnologia de banco de dados *(Seção 2.1)*
-- [x] Definir ORM ou estratégia de acesso aos dados *(Seções 2.2 e 2.3)*
-- [x] Mapear principais entidades do produto *(Seções 3.1 e 3.3)*
-- [x] Mapear relacionamentos entre entidades *(Seções 3.2 e 3.4)*
-- [x] Identificar constraints e pontos de concorrência *(Seções 4.1, 4.2 e 4.3)*
-- [x] Mapear integrações externas necessárias *(Seção 5.1)*
-- [x] Avaliar custos, limites e riscos das integrações *(Seções 5.2 e 5.3)*
-- [x] Definir estratégia inicial de catálogo externo/local *(Seção 6)*
+- [x] Definir tecnologia de banco de dados _(Seção 2.1)_
+- [x] Definir ORM ou estratégia de acesso aos dados _(Seções 2.2 e 2.3)_
+- [x] Mapear principais entidades do produto _(Seções 3.1 e 3.3)_
+- [x] Mapear relacionamentos entre entidades _(Seções 3.2 e 3.4)_
+- [x] Identificar constraints e pontos de concorrência _(Seções 4.1, 4.2 e 4.3)_
+- [x] Mapear integrações externas necessárias _(Seção 5.1)_
+- [x] Avaliar custos, limites e riscos das integrações _(Seções 5.2 e 5.3)_
+- [x] Definir estratégia inicial de catálogo externo/local _(Seção 6)_
 
 ### Critérios de aceite
 
