@@ -123,20 +123,20 @@ Host
 
 ## 4. Ambientes necessários
 
-| Ambiente                | Propósito                                              | Como sobe hoje                                                                                         | Estado                          |
-| ----------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| **local / dev**         | Desenvolvimento e demo no laptop                       | `make up` + `infra/.env` (imagens `:dev`)                                                              | **Operacional**                 |
-| **CI**                  | Validação automática em PR/push                        | GitHub Actions: Quality, Vuln scan (Trivy), Secret scan (Gitleaks), Docker images, Publish images      | **Operacional**                 |
-| **homolog**             | Pull de artefatos GHCR (SHA) sem rebuild local         | `infra/docker-compose.homolog.yaml` + `infra/.env.homolog` + `make homolog-up`                         | **Operacional** (smoke no laptop; VPS partilhada opcional) |
-| **release / avaliação** | Entrega estável para correção 42                       | Mesmo ritual de homolog com SHA promovido manualmente (sem rebuild ad hoc); TLS/VPS se o subject exigir | **Definido** (promoção manual; host de avaliação conforme correção) |
+| Ambiente                | Propósito                                      | Como sobe hoje                                                                                          | Estado                                                              |
+| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **local / dev**         | Desenvolvimento e demo no laptop               | `make up` + `infra/.env` (imagens `:dev`)                                                               | **Operacional**                                                     |
+| **CI**                  | Validação automática em PR/push                | GitHub Actions: Quality, Vuln scan (Trivy), Secret scan (Gitleaks), Docker images, Publish images       | **Operacional**                                                     |
+| **homolog**             | Pull de artefatos GHCR (SHA) sem rebuild local | `infra/docker-compose.homolog.yaml` + `infra/.env.homolog` + `make homolog-up`                          | **Operacional** (smoke no laptop; VPS partilhada opcional)          |
+| **release / avaliação** | Entrega estável para correção 42               | Mesmo ritual de homolog com SHA promovido manualmente (sem rebuild ad hoc); TLS/VPS se o subject exigir | **Definido** (promoção manual; host de avaliação conforme correção) |
 
 ### 4.1 Papéis das branches (trabalho)
 
-| Branch                    | Papel                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------- |
-| `main`                    | Estável; integração via PR; **sem push direto**                                                |
-| `homolog`                 | Linha que também dispara CI + **Publish images** no GHCR (tag = 12 chars do SHA)               |
-| `feat/*`, `fix/*`, `e0-*` | Trabalho curto por task                                                                        |
+| Branch                    | Papel                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `main`                    | Estável; integração via PR; **sem push direto**                                  |
+| `homolog`                 | Linha que também dispara CI + **Publish images** no GHCR (tag = 12 chars do SHA) |
+| `feat/*`, `fix/*`, `e0-*` | Trabalho curto por task                                                          |
 
 Regra: **branch ≠ ambiente**. A branch `homolog` publica artefatos; o ambiente homolog sobe com `make homolog-up` (ou o mesmo Compose numa VPS).
 
@@ -153,30 +153,30 @@ Regra: **branch ≠ ambiente**. A branch `homolog` publica artefatos; o ambiente
 
 ### 5.2 Job `Quality`
 
-1. Checkout  
-2. pnpm `10.34.7` + Node `24`  
-3. `pnpm install --frozen-lockfile`  
-4. `pnpm format:check`  
-5. `pnpm lint`  
-6. `prisma generate`  
-7. `pnpm typecheck`  
-8. `prisma migrate deploy` em Postgres de serviço (`postgres:16-alpine`, credenciais `ci`)  
-9. `pnpm build`  
-10. `pnpm test`  
+1. Checkout
+2. pnpm `10.34.7` + Node `24`
+3. `pnpm install --frozen-lockfile`
+4. `pnpm format:check`
+5. `pnpm lint`
+6. `prisma generate`
+7. `pnpm typecheck`
+8. `prisma migrate deploy` em Postgres de serviço (`postgres:16-alpine`, credenciais `ci`)
+9. `pnpm build`
+10. `pnpm test`
 11. Auth e2e no mesmo Postgres (`auth.db.e2e-spec.ts`)
 
 O Postgres da CI **não** é a imagem `infra/postgres`; serve para provar migrations (e e2e de auth) em banco vazio de forma rápida.
 
 ### 5.3 Jobs paralelos / seguintes
 
-| Job              | Quando                         | O que faz                                                                 |
-| ---------------- | ------------------------------ | ------------------------------------------------------------------------- |
-| `Vuln scan`      | PR/push                        | Trivy filesystem (CRITICAL/HIGH); `.trivyignore`                          |
-| `Secret scan`    | PR/push                        | Gitleaks no histórico (imagem `gitleaks:v8.24.0`)                         |
-| `Docker images`  | após `Quality`                 | Build das três imagens `:ci` **sem** push ao registry                     |
-| `Publish images` | push em `main` / `homolog`     | Build + push GHCR com tag = 12 chars do SHA (`packages: write`)           |
+| Job              | Quando                     | O que faz                                                       |
+| ---------------- | -------------------------- | --------------------------------------------------------------- |
+| `Vuln scan`      | PR/push                    | Trivy filesystem (CRITICAL/HIGH); `.trivyignore`                |
+| `Secret scan`    | PR/push                    | Gitleaks no histórico (imagem `gitleaks:v8.24.0`)               |
+| `Docker images`  | após `Quality`             | Build das três imagens `:ci` **sem** push ao registry           |
+| `Publish images` | push em `main` / `homolog` | Build + push GHCR com tag = 12 chars do SHA (`packages: write`) |
 
-Em pull request, **Publish images** fica *Skipped* (esperado).
+Em pull request, **Publish images** fica _Skipped_ (esperado).
 
 ### 5.4 O que a CI não substitui
 
@@ -190,10 +190,10 @@ PRs que alteram `infra/` devem evidenciar `make build` / `make up` / `make test`
 
 Configuração no GitHub (Settings / ruleset), não no YAML:
 
-1. Exigir Pull Request  
-2. Exigir ≥ 1 aprovação  
-3. Exigir status check **Quality**  
-4. Bloquear push direto  
+1. Exigir Pull Request
+2. Exigir ≥ 1 aprovação
+3. Exigir status check **Quality**
+4. Bloquear push direto
 
 ---
 
@@ -226,12 +226,12 @@ PR → CI Quality (+ Vuln/Secret scan; build imagens)
 
 ### 6.4 Destino de homologação / release (decisão)
 
-| Opção                              | Papel neste projeto                                                                 |
-| ---------------------------------- | ----------------------------------------------------------------------------------- |
-| Registry GHCR + Compose homolog    | **Escolhido** — artefatos `commonroom-{postgres,api,nginx}:<sha>`                   |
-| Máquina de desenvolvimento         | Smoke / homolog no laptop com `make homolog-up`                                     |
-| VM/VPS com o mesmo Compose         | **Opcional** — host partilhado; reutiliza `.env.homolog` / `make homolog-up`        |
-| TLS / host de avaliação 42         | Fora do bloqueio do E0; aplicar quando a correção exigir                            |
+| Opção                           | Papel neste projeto                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| Registry GHCR + Compose homolog | **Escolhido** — artefatos `commonroom-{postgres,api,nginx}:<sha>`            |
+| Máquina de desenvolvimento      | Smoke / homolog no laptop com `make homolog-up`                              |
+| VM/VPS com o mesmo Compose      | **Opcional** — host partilhado; reutiliza `.env.homolog` / `make homolog-up` |
+| TLS / host de avaliação 42      | Fora do bloqueio do E0; aplicar quando a correção exigir                     |
 
 **Decisão fechada:** GHCR + Compose de homolog a puxar tags por SHA. VPS partilhada e TLS de avaliação não são pré-requisito para fechar EA-F06 / E0.
 
@@ -241,16 +241,16 @@ PR → CI Quality (+ Vuln/Secret scan; build imagens)
 
 ### 7.1 Fontes
 
-| Arquivo / lugar         | Versionado? | Uso                                     |
-| ----------------------- | ----------- | --------------------------------------- |
-| `infra/.env.example`    | Sim         | Modelo                                  |
-| `infra/.env`            | **Não**     | Compose local                           |
-| `apps/api/.env.example` | Sim         | API no host (dev sem Docker completo)   |
-| `apps/api/.env`         | **Não**     | Dev local da API                        |
-| `infra/.env.homolog.example` | Sim    | Modelo pull GHCR (`GHCR_PREFIX`, `IMAGE_TAG`) |
-| `infra/.env.homolog`    | **Não**     | Homolog nesta máquina                   |
-| GitHub Actions secrets  | N/A         | `GITHUB_TOKEN` no job Publish           |
-| CI job `env`            | No YAML     | Só credenciais descartáveis (`ci`/`ci`) |
+| Arquivo / lugar              | Versionado? | Uso                                           |
+| ---------------------------- | ----------- | --------------------------------------------- |
+| `infra/.env.example`         | Sim         | Modelo                                        |
+| `infra/.env`                 | **Não**     | Compose local                                 |
+| `apps/api/.env.example`      | Sim         | API no host (dev sem Docker completo)         |
+| `apps/api/.env`              | **Não**     | Dev local da API                              |
+| `infra/.env.homolog.example` | Sim         | Modelo pull GHCR (`GHCR_PREFIX`, `IMAGE_TAG`) |
+| `infra/.env.homolog`         | **Não**     | Homolog nesta máquina                         |
+| GitHub Actions secrets       | N/A         | `GITHUB_TOKEN` no job Publish                 |
+| CI job `env`                 | No YAML     | Só credenciais descartáveis (`ci`/`ci`)       |
 
 ### 7.2 Variáveis obrigatórias (Compose / runtime API)
 
@@ -323,16 +323,16 @@ PR para `main`/`homolog` deve ficar verde em **Quality**, **Vuln scan** e **Secr
 
 ## 10. Riscos e dependências operacionais
 
-| Risco / dependência                   | Impacto                                               | Mitigação                                                         |
-| ------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
-| Homologação só no laptop              | Sem VPS partilhada ainda                              | `make homolog-up` no mesmo ritual; VPS opcional                   |
-| Registry / tags por SHA               | Mitigado: GHCR + pull validados                       | Publish só `main`/`homolog`                                       |
-| Branch protection                     | Mitigado: ruleset em `main`                           | Manter PR + review + Quality                                      |
-| CI Postgres ≠ imagem `infra/postgres` | Drift entre migrate na CI e runtime Inception         | Manter job `Docker images` + `make up` em PRs de infra            |
-| Seed/credenciais reutilizadas         | Contaminação de “prod-like”                           | Secrets por ambiente; seed só local/demo                          |
-| Migration quebrada no startup         | API não sobe                                          | CI `migrate deploy` + backup antes de migrate em homolog          |
-| Volume apagado (`down -v` / `fclean`) | Perda de dados locais                                 | Documentar; preferir `make backup` antes                          |
-| Dependência do épico EA incompleto    | Decisões de TLS/proxy/hosting ainda abertas           | Registrar pendências com dono; não bloquear local/CI já definidos |
+| Risco / dependência                   | Impacto                                       | Mitigação                                                         |
+| ------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- |
+| Homologação só no laptop              | Sem VPS partilhada ainda                      | `make homolog-up` no mesmo ritual; VPS opcional                   |
+| Registry / tags por SHA               | Mitigado: GHCR + pull validados               | Publish só `main`/`homolog`                                       |
+| Branch protection                     | Mitigado: ruleset em `main`                   | Manter PR + review + Quality                                      |
+| CI Postgres ≠ imagem `infra/postgres` | Drift entre migrate na CI e runtime Inception | Manter job `Docker images` + `make up` em PRs de infra            |
+| Seed/credenciais reutilizadas         | Contaminação de “prod-like”                   | Secrets por ambiente; seed só local/demo                          |
+| Migration quebrada no startup         | API não sobe                                  | CI `migrate deploy` + backup antes de migrate em homolog          |
+| Volume apagado (`down -v` / `fclean`) | Perda de dados locais                         | Documentar; preferir `make backup` antes                          |
+| Dependência do épico EA incompleto    | Decisões de TLS/proxy/hosting ainda abertas   | Registrar pendências com dono; não bloquear local/CI já definidos |
 
 **Dependências:** EA (stack e topologia) no nível necessário; implementação fina em **E0-F01…F07**.
 
