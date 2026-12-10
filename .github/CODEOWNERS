@@ -1,0 +1,10 @@
+# Default
+*       @acnbc @anacpp @JoviPires @Juliocarmobz @raqueljacques 
+
+# Auth e sessão
+/apps/api/src/auth/          @raqueljacques @JoviPires @Juliocarmobz
+/apps/api/prisma/            @raqueljacques @anacpp
+
+# Infra e CI
+/infra/                      @acnbc
+/.github/workflows/          @acnbc

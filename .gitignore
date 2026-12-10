@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!**/.env.example
+!infra/.env.homolog.example
+
+# Logs
+*.log
+
+# IDE and OS
+.idea/
+.DS_Store
+Thumbs.db
+
+**/coverage/
+
+*.docx
+*.pdf
+
+backups/
+*.sql

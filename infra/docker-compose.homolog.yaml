@@ -1,0 +1,61 @@
+name: commonroom-homolog
+
+services:
+  postgres:
+    image: ${GHCR_PREFIX}/commonroom-postgres:${IMAGE_TAG}
+    pull_policy: always
+    container_name: commonroom-homolog-postgres
+    restart: unless-stopped
+    env_file:
+      - ./infra/.env.homolog
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - commonroom
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: ${GHCR_PREFIX}/commonroom-api:${IMAGE_TAG}
+    pull_policy: always
+    container_name: commonroom-homolog-api
+    restart: unless-stopped
+    env_file:
+      - ./infra/.env.homolog
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - commonroom
+
+  nginx:
+    image: ${GHCR_PREFIX}/commonroom-nginx:${IMAGE_TAG}
+    pull_policy: always
+    container_name: commonroom-homolog-nginx
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      - api
+    networks:
+      - commonroom
+
+volumes:
+  postgres_data:
+    name: commonroom_homolog_postgres_data
+
+networks:
+  commonroom:
+    name: commonroom_homolog_net
+    driver: bridge

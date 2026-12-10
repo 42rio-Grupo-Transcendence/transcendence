@@ -1,0 +1,5 @@
+[allowlist]
+description = "Placeholder CircleCI do README scaffold Nest (já removido)"
+regexes = [
+  '''abc123def456''',
+]

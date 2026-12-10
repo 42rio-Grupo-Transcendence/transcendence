@@ -1,0 +1,21 @@
+node_modules
+**/node_modules
+
+.git
+.github
+
+**/dist
+**/coverage
+
+**/.env
+**/.env.*
+
+!**/.env.example
+
+*.log
+
+# docs e material de planejamento (não entram na imagem)
+docs
+*.docx
+*.pdf
+README.md
