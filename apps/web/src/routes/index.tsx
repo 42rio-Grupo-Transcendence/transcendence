@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { BookOpen, Film, LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { buttonVariants } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -149,46 +149,6 @@ function PublicLandingPage() {
             ficam bloqueados até você declarar que chegou naquele ponto.
           </p>
         </aside>
-
-        <section aria-labelledby="clubs-title">
-          <h2 id="clubs-title" className="font-serif text-2xl font-semibold">
-            Clubes ativos agora
-          </h2>
-          <ul className="mt-5 space-y-3">
-            <li className="flex items-center gap-4 rounded-xl border border-border bg-card p-4">
-              <img
-                src="/images/club-sci-fi.jpg"
-                alt=""
-                width={56}
-                height={56}
-                loading="lazy"
-                className="size-14 shrink-0 rounded-xl object-cover"
-              />
-              <div className="min-w-0">
-                <h3 className="font-semibold">Sci-Fi After Dark</h3>
-                <p className="mt-1 flex items-center gap-1.5 text-xs leading-5 text-muted-foreground sm:text-sm">
-                  <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-                  Lendo Duna · 18 membros
-                </p>
-              </div>
-            </li>
-            <li className="flex items-center gap-4 rounded-xl border border-border bg-card p-4">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/15 text-accent dark:text-primary">
-                <Film className="size-7" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="font-semibold">Studio Ghibli Club</h3>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
-                  Assistindo A Viagem de Chihiro · 24 membros
-                </p>
-              </div>
-            </li>
-          </ul>
-          <p className="mb-5 mt-5 text-sm leading-6 text-muted-foreground">
-            Para ver e participar dos clubes, crie uma conta.
-          </p>
-          <SignupLink />
-        </section>
       </main>
 
       <footer className="border-t border-border px-5 py-7">

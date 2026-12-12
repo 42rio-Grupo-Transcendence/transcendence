@@ -4,7 +4,7 @@ import {
   createMemoryHistory,
   createRouter,
 } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { routeTree } from '@/routeTree.gen';
 
@@ -33,7 +33,7 @@ describe('Landing publique ACS-01', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: /^Criar conta grátis$/ }),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     for (const link of screen.getAllByRole('link', {
       name: /^Criar conta grátis$/,
     })) {
@@ -41,14 +41,10 @@ describe('Landing publique ACS-01', () => {
     }
   });
 
-  it('does not let visitors navigate through club previews', async () => {
+  it('no longer shows the active clubs preview', async () => {
     await renderLanding();
-    const clubs = screen.getByRole('region', { name: 'Clubes ativos agora' });
-    const previews = within(clubs).getAllByRole('listitem');
-    expect(previews).toHaveLength(2);
-    for (const preview of previews) {
-      expect(within(preview).queryByRole('link')).not.toBeInTheDocument();
-      expect(within(preview).queryByRole('button')).not.toBeInTheDocument();
-    }
+    expect(
+      screen.queryByRole('heading', { name: 'Clubes ativos agora' }),
+    ).not.toBeInTheDocument();
   });
 });

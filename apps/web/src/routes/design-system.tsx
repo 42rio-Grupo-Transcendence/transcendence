@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useHydrated } from '@tanstack/react-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Sun,
   Moon,
@@ -37,6 +37,7 @@ import { SpoilerCard } from '@/components/ui/spoiler-card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Modal } from '@/components/ui/modal';
 import { Toast } from '@/components/ui/toast';
+import { useTheme } from '@/lib/theme';
 export const Route = createFileRoute('/design-system')({
   head: () => ({
     meta: [
@@ -139,7 +140,7 @@ const mediaCovers = {
 };
 
 function DesignSystem() {
-  const [dark, setDark] = useState(false);
+  const { dark, setTheme } = useTheme();
   const hydrated = useHydrated();
   const [modal, setModal] = useState<'confirm' | 'read' | 'post' | null>(null);
   const [notice, setNotice] = useState<{
@@ -150,12 +151,6 @@ function DesignSystem() {
   const [postTitle, setPostTitle] = useState('');
   const [postContent, setPostContent] = useState('');
   const [postBoundary, setPostBoundary] = useState('Sem spoiler até Cap. 12');
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    return () => {
-      document.documentElement.classList.remove('dark');
-    };
-  }, [dark]);
   const notify = (text: string) =>
     setNotice({
       title: text,
@@ -242,7 +237,7 @@ function DesignSystem() {
               <button
                 aria-label="Ativar modo claro"
                 aria-pressed={!dark}
-                onClick={() => setDark(false)}
+                onClick={() => setTheme('light')}
                 className={`flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring ${!dark ? 'bg-primary/20 text-accent' : 'text-muted-foreground'}`}
               >
                 <Sun size={16} />
@@ -250,7 +245,7 @@ function DesignSystem() {
               <button
                 aria-label="Ativar modo escuro"
                 aria-pressed={dark}
-                onClick={() => setDark(true)}
+                onClick={() => setTheme('dark')}
                 className={`flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring ${dark ? 'bg-primary/20 text-primary' : 'text-muted-foreground'}`}
               >
                 <Moon size={15} />

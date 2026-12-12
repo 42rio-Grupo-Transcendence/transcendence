@@ -1,4 +1,9 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import {
+  Link,
+  useCanGoBack,
+  useNavigate,
+  useRouter,
+} from '@tanstack/react-router';
 import { type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { BrandLogo } from './brand-logo';
@@ -21,9 +26,13 @@ export function LegalPage({
   seeAlso: { to: '/privacy' | '/terms'; label: string };
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
+  // False when this page was opened directly (new tab, pasted link): then "Voltar" goes home
+  // instead of leaving the site.
+  const canGoBack = useCanGoBack();
 
   const goBack = () => {
-    if (window.history.length > 1) window.history.back();
+    if (canGoBack) router.history.back();
     else void navigate({ to: '/' });
   };
 
@@ -33,6 +42,7 @@ export function LegalPage({
         <div className="mx-auto grid h-16 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5">
           <div className="flex min-w-0 items-center gap-2">
             <button
+              type="button"
               onClick={goBack}
               className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-primary/15 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -64,12 +74,16 @@ export function LegalPage({
           <ol className="mt-3 space-y-2 text-sm">
             {sections.map((s, i) => (
               <li key={s.title}>
-                <a
-                  href={`#secao-${i + 1}`}
+                {/* replace: jumping between sections must not add history entries,
+                    or "Voltar" would walk back through them before leaving the page. */}
+                <Link
+                  to="."
+                  hash={`secao-${i + 1}`}
+                  replace
                   className="underline-offset-4 hover:text-accent hover:underline dark:hover:text-primary"
                 >
                   {i + 1}. {s.title}
-                </a>
+                </Link>
               </li>
             ))}
           </ol>
@@ -80,6 +94,7 @@ export function LegalPage({
             <section
               key={s.title}
               id={`secao-${i + 1}`}
+              className="scroll-mt-24"
               aria-labelledby={`secao-${i + 1}-titulo`}
             >
               <h2

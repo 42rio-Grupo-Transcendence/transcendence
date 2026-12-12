@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
   validatePassword,
   validateUsername,
 } from '@/lib/register-rules';
+import { useTheme } from '@/lib/theme';
 
 export const Route = createFileRoute('/register')({
   head: () => ({
@@ -44,7 +45,7 @@ type FieldErrors = {
 
 function RegisterPage() {
   const queryClient = useQueryClient();
-  const [dark, setDark] = useState(false);
+  const { dark, setTheme } = useTheme();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,11 +54,6 @@ function RegisterPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    return () => document.documentElement.classList.remove('dark');
-  }, [dark]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -120,7 +116,7 @@ function RegisterPage() {
             <button
               aria-label="Ativar modo claro"
               aria-pressed={!dark}
-              onClick={() => setDark(false)}
+              onClick={() => setTheme('light')}
               className={`flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring ${!dark ? 'bg-primary/20 text-accent' : 'text-muted-foreground'}`}
             >
               <Sun size={16} />
@@ -128,7 +124,7 @@ function RegisterPage() {
             <button
               aria-label="Ativar modo escuro"
               aria-pressed={dark}
-              onClick={() => setDark(true)}
+              onClick={() => setTheme('dark')}
               className={`flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring ${dark ? 'bg-primary/20 text-primary' : 'text-muted-foreground'}`}
             >
               <Moon size={15} />

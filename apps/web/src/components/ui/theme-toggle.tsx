@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTheme } from '@/lib/theme';
 
 /**
  * Hover/active feedback that stays visible on every surface: `--muted` is the same
@@ -16,20 +16,15 @@ export interface ThemeToggleProps {
   className?: string;
 }
 
-/** Light/dark switch. The choice is local to the page until real accounts exist. */
+/** Light/dark switch. The choice is saved in localStorage and shared by every toggle. */
 export function ThemeToggle({ variant = 'pill', className }: ThemeToggleProps) {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    return () => document.documentElement.classList.remove('dark');
-  }, [dark]);
+  const { dark, setTheme } = useTheme();
 
   if (variant === 'icon') {
     return (
       <button
         type="button"
-        onClick={() => setDark((d) => !d)}
+        onClick={() => setTheme(dark ? 'light' : 'dark')}
         aria-label={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
         className={cn(
           'relative flex size-10 shrink-0 items-center justify-center rounded-full text-foreground',
@@ -64,7 +59,7 @@ export function ThemeToggle({ variant = 'pill', className }: ThemeToggleProps) {
         type="button"
         aria-label="Ativar modo claro"
         aria-pressed={!dark}
-        onClick={() => setDark(false)}
+        onClick={() => setTheme('light')}
         className={chip(!dark)}
       >
         <Sun size={16} />
@@ -73,7 +68,7 @@ export function ThemeToggle({ variant = 'pill', className }: ThemeToggleProps) {
         type="button"
         aria-label="Ativar modo escuro"
         aria-pressed={dark}
-        onClick={() => setDark(true)}
+        onClick={() => setTheme('dark')}
         className={chip(dark)}
       >
         <Moon size={15} />
