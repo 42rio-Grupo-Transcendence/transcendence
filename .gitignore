@@ -1,10 +1,13 @@
 # Dependencies
 node_modules/
+.pnpm-store/
 
 # Build outputs
 dist/
 build/
 coverage/
+*.tsbuildinfo
+.cache/
 
 # Environment variables
 .env
@@ -18,13 +21,16 @@ coverage/
 
 # IDE and OS
 .idea/
+.vscode/*
+!.vscode/settings.json
 .DS_Store
 Thumbs.db
 
-**/coverage/
-
+# Documents
 *.docx
 *.pdf
 
+# Database dumps (Prisma migrations must stay versioned)
 backups/
 *.sql
+!**/prisma/migrations/**/*.sql
