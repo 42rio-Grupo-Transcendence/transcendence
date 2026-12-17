@@ -117,9 +117,11 @@ erDiagram
         string username UK
         string email UK
         string passwordHash
-        string displayName
-        string avatarUrl
-        datetime lastSeenAt
+        string displayName "nullable"
+        text bio "nullable"
+        string avatarUrl "nullable"
+        enum role
+        datetime lastSeenAt "nullable"
     }
 
     Session {
@@ -153,8 +155,8 @@ erDiagram
     MediaMetadata {
         uuid id PK
         uuid mediaId FK,UK
-        text genres
-        text creators
+        string[] genres "TEXT[] / GIN"
+        string[] creators "TEXT[] / GIN"
         jsonb attributes
     }
 
@@ -250,7 +252,6 @@ erDiagram
         uuid id PK
         uuid userId FK
         uuid mediaId FK
-        uuid cycleId FK
         int currentValue
         decimal percentage
         enum status
@@ -259,23 +260,23 @@ erDiagram
     Post {
         uuid id PK
         uuid clubId FK
-        uuid cycleId FK
-        uuid checkpointId FK
-        uuid authorId FK
+        uuid cycleId FK "nullable"
+        uuid checkpointId FK "nullable"
+        uuid authorId FK "nullable (SetNull)"
         string title
         text content
-        int spoilerThreshold
-        datetime deletedAt
+        int spoilerThreshold "nullable"
+        datetime deletedAt "nullable"
     }
 
     Comment {
         uuid id PK
-        uuid authorId FK
-        uuid postId FK
-        uuid reviewId FK
-        uuid parentId FK
+        uuid authorId FK "nullable (SetNull)"
+        uuid postId FK "nullable"
+        uuid reviewId FK "nullable"
+        uuid parentId FK "nullable"
         text content
-        datetime deletedAt
+        datetime deletedAt "nullable"
     }
 
     Review {
@@ -284,7 +285,7 @@ erDiagram
         uuid mediaId FK
         text body
         boolean containsSpoiler
-        datetime deletedAt
+        datetime deletedAt "nullable"
     }
 
     Rating {
@@ -297,10 +298,11 @@ erDiagram
     Message {
         uuid id PK
         uuid clubId FK
-        uuid senderId FK
+        uuid senderId FK "nullable (SetNull)"
+        uuid clientMessageId "nullable, idempotencia"
         text content
         datetime createdAt
-        datetime deletedAt
+        datetime deletedAt "nullable"
     }
 
     Notification {
@@ -344,7 +346,7 @@ erDiagram
         enum decision
         float confidenceScore
         string reason
-        uuid actorId FK
+        uuid actorId FK "nullable (SetNull / IA)"
     }
 ```
 
@@ -354,14 +356,14 @@ erDiagram
 
 #### E1 — Identidade, Sessão e Social
 
-- **`User`** _(existente — a evoluir em E1)_: mantém `id`, `username`, `email`, `passwordHash`, `createdAt`, `updatedAt`. Em E1 recebe campos de perfil e gestão padrão de usuário: `displayName`, `bio`, `avatarUrl`, `isOnline` (ou presença híbrida via Socket.IO + `lastSeenAt`) e `role` (`USER | ADMIN`).
+- **`User`** _(existente — a evoluir em E1)_: mantém `id`, `username`, `email`, `passwordHash`, `createdAt`, `updatedAt`. Em E1 recebe campos de perfil e gestão padrão de usuário: `displayName`, `bio`, `avatarUrl`, `role` (`USER | ADMIN`) e `lastSeenAt`. A presença online em tempo real vive em memória no gateway Socket.IO (não como coluna persistida), evitando dessincronização em quedas abruptas de conexão.
 - **`Session`** _(existente — estável)_: controle de sessões independentes com `refreshTokenHash` (SHA-256), `expiresAt` e `revokedAt`, conforme [`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md).
 - **`Friendship`**: representa solicitação, amizade aceita ou bloqueio entre dois usuários (`requesterId`, `addresseeId`, `status`: `PENDING | ACCEPTED | BLOCKED`, `pairKey` canônico derivado dos dois UUIDs ordenados).
 
 #### E2 — Catálogo Unificado de Mídia
 
 - **`Media`**: entidade canônica única para os 4 formatos suportados (`type`: `BOOK | MOVIE | SERIES | ANIME`). Armazena os campos comuns e indexáveis para busca e progresso: `title`, `originalTitle`, `synopsis`, `coverUrl`, `releaseYear`, `progressUnit` (`PAGE | CHAPTER | MINUTE | EPISODE | PERCENT`), `totalUnits`, `externalSource` (`LOCAL | TMDB | OPEN_LIBRARY | GOOGLE_BOOKS | ANILIST | JIKAN`), `externalId` e `syncedAt`.
-- **`MediaMetadata`**: relação 1:1 com `Media`. Centraliza atributos específicos por tipo (ex.: ISBN/editora/páginas para livro; diretor/elenco/duração para filme; temporadas/episódios/status para série e anime), expondo `genres` e `creators` como arrays indexáveis (para filtros de _Advanced Search_) e `attributes` em `JSONB` para metadados complementares.
+- **`MediaMetadata`**: relação 1:1 com `Media`. Centraliza atributos específicos por tipo (ex.: ISBN/editora/páginas para livro; diretor/elenco/duração para filme; temporadas/episódios/status para série e anime), expondo `genres` e `creators` como arrays nativos (`String[]` no Prisma / `TEXT[]` no PostgreSQL, indexados com `GIN` para filtros de _Advanced Search_) e `attributes` em `JSONB` para metadados complementares.
 
 #### E3 — Clubes, Ciclos e Enquetes
 
@@ -374,15 +376,15 @@ erDiagram
 
 #### E4 — Progresso, Discussões Anti-Spoiler e Avaliações
 
-- **`Progress`**: progresso do `User` em uma `Media` (opcionalmente ligado ao `Cycle` atual), armazenando `currentValue`, `percentage` (0 a 100), `status` (`PLANNING | IN_PROGRESS | COMPLETED | DROPPED`) e `updatedAt`.
-- **`Post`**: tópico de discussão dentro de um `Club` (opcionalmente vinculado a `Cycle` e `Checkpoint`). Possui `checkpointId` e/ou `spoilerThreshold` (valor numérico na unidade da mídia) para **autorização anti-spoiler no backend**: usuários cujo `Progress` está abaixo do limite não recebem o conteúdo protegido pela API.
-- **`Comment`**: comentários vinculados a um `Post` ou a uma `Review` (exatamente um alvo preenchido), com suporte opcional a resposta (`parentId`) e soft-delete (`deletedAt`) para não quebrar fios de discussão.
+- **`Progress`**: progresso global do `User` em uma `Media`, armazenando `currentValue`, `percentage` (0 a 100), `status` (`PLANNING | IN_PROGRESS | COMPLETED | DROPPED`) e `updatedAt`. **Premissa do MVP (progresso global por mídia):** existe no máximo **1 registro por `(userId, mediaId)`**, refletindo o avanço do usuário em todos os clubes/ciclos daquela obra (sem `cycleId` em `Progress`; o vínculo com o ciclo ativo é derivado via `Cycle.mediaId`).
+- **`Post`**: tópico de discussão dentro de um `Club` (opcionalmente vinculado a `Cycle` e `Checkpoint`), com `authorId` **nullable** (`String?`) para suportar `onDelete: SetNull`. Para **autorização anti-spoiler no backend**, a regra determinística de precedência é `effectiveThreshold = checkpoint.targetValue ?? post.spoilerThreshold ?? 0`: quando `checkpointId` está preenchido, **`Checkpoint.targetValue` prevalece** (acompanhando eventuais ajustes no ciclo); `spoilerThreshold` só é aplicado quando `checkpointId` é `null` (post avulso fora de checkpoint). Se ambos forem `null` ou `0`, o post é livre de spoiler. Autor do post e moderadores/`OWNER` do clube têm acesso irrestrito.
+- **`Comment`**: comentários vinculados a um `Post` ou a uma `Review` (exatamente um alvo preenchido), com `authorId` **nullable** (`String?`) para `onDelete: SetNull`, suporte opcional a resposta (`parentId`) e soft-delete (`deletedAt`) para não quebrar fios de discussão.
 - **`Rating` e `Review`**: mantidos como entidades separadas conforme o PRD — permite que o usuário dê uma nota rápida (`Rating`, escala `1.0` a `5.0`, passos de `0.5`) sem obrigar resenha escrita, e publique uma resenha completa (`Review`, com flag `containsSpoiler`) de forma independente.
 - **`Like` _(extensão leve em E4)_**: caso o fluxo de curtidas em posts/reviews/comentários entre no MVP de E4, será modelado como entidade associativa única `(userId, targetType, targetId)` com índice único para idempotência.
 
 #### E5 — Tempo Real (Chat de Clubes) e Notificações
 
-- **`Message`**: mensagens persistidas do **chat em tempo real de clubes** (`clubId`, `senderId`, `content`, `createdAt`, `editedAt`, `deletedAt`).
+- **`Message`**: mensagens persistidas do **chat em tempo real de clubes** (`clubId`, `senderId` **nullable** para `onDelete: SetNull`, `clientMessageId` opcional para idempotência no envio, `content`, `createdAt`, `editedAt`, `deletedAt`).
   - **Escopo definido para o MVP:** exclusivamente chat em salas de **clubes** (`clubId` obrigatório), integrado às salas do Socket.IO (`club:<clubId>`).
   - **Extensibilidade:** caso mensagens diretas (DM) entre amigos sejam incluídas em uma fase futura, basta introduzir uma entidade `Conversation` / `ConversationParticipant` ou migrar `clubId` para opcional com validação de alvo, sem retrabalho no mecanismo de paginação e entrega em tempo real.
 - **`Notification`**: notificações persistentes entregues em tempo real (Socket.IO) e consultáveis via REST (`userId`, `type`: `FRIEND_REQUEST | CLUB_INVITE | CYCLE_STARTED | POLL_OPENED | NEW_COMMENT | REWARD_UNLOCKED | MODERATION_NOTICE`, `payload` `JSONB`, `readAt`, `createdAt`).
@@ -397,19 +399,19 @@ erDiagram
 
 ### 3.4 Matriz de relacionamentos e políticas de exclusão
 
-| Relação                                             | Cardinalidade | Política `onDelete`     | Justificativa                                                |
-| --------------------------------------------------- | ------------- | ----------------------- | ------------------------------------------------------------ |
-| `User` → `Session`                                  | 1:N           | `Cascade`               | Já implementada; sessões não existem sem usuário             |
-| `User` → `Friendship`                               | 1:N (2 FKs)   | `Cascade`               | Remoção de conta encerra vínculos de amizade                 |
-| `Media` → `MediaMetadata`                           | 1:1           | `Cascade`               | Metadados pertencem exclusivamente ao título                 |
-| `Media` → `Cycle` / `Review` / `Rating`             | 1:N           | `Restrict`              | Impede apagar mídia já referenciada em histórico comunitário |
-| `Club` → `ClubMember` / `Poll` / `Message`          | 1:N           | `Cascade`               | Artefatos internos pertencem ao ciclo de vida do clube       |
-| `Club` → `Cycle` → `Checkpoint`                     | 1:N → 1:N     | `Cascade`               | Estrutura hierárquica do clube                               |
-| `Poll` → `PollOption` → `Vote`                      | 1:N → 1:N     | `Cascade`               | Votos e opções dependem da enquete                           |
-| `User` → `Post` / `Comment` / `Message`             | 1:N           | `SetNull` + `deletedAt` | Preserva integridade de discussões/chat ("usuário removido") |
-| `User` → `Progress` / `Notification` / `UserReward` | 1:N           | `Cascade`               | Dados estritamente pessoais do usuário                       |
-| `Reward` → `UserReward`                             | 1:N           | `Restrict`              | Evita perda silenciosa de conquistas já concedidas           |
-| `User` (actor) → `ModerationAction`                 | 1:N           | `SetNull`               | Mantém trilha de auditoria intacta                           |
+| Relação                                             | Cardinalidade | Política `onDelete`     | Justificativa                                                                                                      |
+| --------------------------------------------------- | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `User` → `Session`                                  | 1:N           | `Cascade`               | Já implementada; sessões não existem sem usuário                                                                   |
+| `User` → `Friendship`                               | 1:N (2 FKs)   | `Cascade`               | Remoção de conta encerra vínculos de amizade                                                                       |
+| `Media` → `MediaMetadata`                           | 1:1           | `Cascade`               | Metadados pertencem exclusivamente ao título                                                                       |
+| `Media` → `Cycle` / `Review` / `Rating`             | 1:N           | `Restrict`              | Impede apagar mídia já referenciada em histórico comunitário                                                       |
+| `Club` → `ClubMember` / `Poll` / `Message`          | 1:N           | `Cascade`               | Artefatos internos pertencem ao ciclo de vida do clube                                                             |
+| `Club` → `Cycle` → `Checkpoint`                     | 1:N → 1:N     | `Cascade`               | Estrutura hierárquica do clube                                                                                     |
+| `Poll` → `PollOption` → `Vote`                      | 1:N → 1:N     | `Cascade`               | Votos e opções dependem da enquete                                                                                 |
+| `User` → `Post` / `Comment` / `Message`             | 1:N           | `SetNull` + `deletedAt` | FKs `authorId` e `senderId` são nullable (`String?`); preserva integridade de discussões/chat ("usuário removido") |
+| `User` → `Progress` / `Notification` / `UserReward` | 1:N           | `Cascade`               | Dados estritamente pessoais do usuário                                                                             |
+| `Reward` → `UserReward`                             | 1:N           | `Restrict`              | Evita perda silenciosa de conquistas já concedidas                                                                 |
+| `User` (actor) → `ModerationAction`                 | 1:N           | `SetNull`               | FK `actorId` é nullable (`String?`, também nulo para ações de IA); mantém trilha de auditoria intacta              |
 
 ---
 
@@ -417,39 +419,42 @@ erDiagram
 
 ### 4.1 Constraints críticas (integridade no banco)
 
-| Entidade     | Constraint                                    | Definição técnica (Prisma / SQL)                                                                                  | Regra garantida                                              |
-| ------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `User`       | Unicidade de conta                            | `email @unique`, `username @unique` _(já existente)_                                                              | Sem contas duplicadas; email normalizado em lowercase na API |
-| `Friendship` | Sem duplicidade bidirecional nem auto-amizade | `pairKey @unique` (ex.: `min(a,b) + ":" + max(a,b)`) + `CHECK ("requesterId" <> "addresseeId")`                   | Impede `A→B` e `B→A` simultâneos e auto-solicitação          |
-| `Media`      | Unicidade por fonte externa                   | `@@unique([externalSource, externalId])` _(com `externalId` não nulo para fontes externas)_                       | Evita duplicação do mesmo título ao importar APIs externas   |
-| `Club`       | Slug único                                    | `slug @unique`                                                                                                    | URLs canônicas únicas por clube                              |
-| `ClubMember` | Filiação única                                | `@@unique([clubId, userId])`                                                                                      | Usuário não pode entrar duas vezes no mesmo clube            |
-| `Cycle`      | Um ciclo ativo por clube (MVP)                | Índice parcial SQL: `CREATE UNIQUE INDEX cycle_one_active_per_club ON "Cycle" ("clubId") WHERE status = 'ACTIVE'` | Garante no máximo 1 ciclo ativo por clube                    |
-| `Checkpoint` | Ordem única no ciclo                          | `@@unique([cycleId, order])`                                                                                      | Impede dois marcos na mesma posição                          |
-| `Vote`       | Voto único por enquete                        | `@@unique([pollId, userId])`                                                                                      | Impede voto duplicado em enquetes de escolha única           |
-| `Progress`   | Um progresso por mídia + limites              | `@@unique([userId, mediaId])` + `CHECK ("currentValue" >= 0 AND percentage >= 0 AND percentage <= 100)`           | Consistência do avanço e base confiável para anti-spoiler    |
-| `Rating`     | Uma nota por mídia + faixa                    | `@@unique([userId, mediaId])` + `CHECK (score >= 1.0 AND score <= 5.0)`                                           | Evita inflação artificial de média                           |
-| `Review`     | Uma resenha por mídia                         | `@@unique([userId, mediaId])` _(onde `deletedAt IS NULL`, via índice parcial se houver soft-delete)_              | Uma resenha ativa por usuário em cada título                 |
-| `Comment`    | Alvo exclusivo                                | `CHECK (("postId" IS NOT NULL)::int + ("reviewId" IS NOT NULL)::int = 1)`                                         | Comentário pertence ou a um `Post` ou a uma `Review`         |
-| `UserReward` | Conquista única                               | `@@unique([userId, rewardId])`                                                                                    | Impede concessão duplicada de badge                          |
+| Entidade     | Constraint                                    | Definição técnica (Prisma / SQL)                                                                                                      | Regra garantida                                                            |
+| ------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `User`       | Unicidade de conta                            | `email @unique`, `username @unique` _(já existente)_                                                                                  | Sem contas duplicadas; email normalizado em lowercase na API               |
+| `Friendship` | Sem duplicidade bidirecional nem auto-amizade | `pairKey @unique` (ex.: `min(a,b) + ":" + max(a,b)`) + `CHECK ("requesterId" <> "addresseeId")` _(SQL via `--create-only`)_           | Impede `A→B` e `B→A` simultâneos e auto-solicitação                        |
+| `Media`      | Unicidade por fonte externa                   | `@@unique([externalSource, externalId])` _(com `externalId` não nulo para fontes externas)_                                           | Evita duplicação do mesmo título ao importar APIs externas                 |
+| `Club`       | Slug único                                    | `slug @unique`                                                                                                                        | URLs canônicas únicas por clube                                            |
+| `ClubMember` | Filiação única                                | `@@unique([clubId, userId])`                                                                                                          | Usuário não pode entrar duas vezes no mesmo clube                          |
+| `Cycle`      | Um ciclo ativo por clube (MVP)                | Índice parcial SQL _(`--create-only`)_: `CREATE UNIQUE INDEX cycle_one_active_per_club ON "Cycle" ("clubId") WHERE status = 'ACTIVE'` | Garante no máximo 1 ciclo ativo por clube                                  |
+| `Checkpoint` | Ordem única no ciclo                          | `@@unique([cycleId, order])`                                                                                                          | Impede dois marcos na mesma posição                                        |
+| `Vote`       | Voto único por enquete                        | `@@unique([pollId, userId])`                                                                                                          | Impede voto duplicado em enquetes de escolha única                         |
+| `Progress`   | Um progresso global por mídia + limites       | `@@unique([userId, mediaId])` + `CHECK ("currentValue" >= 0 AND percentage >= 0 AND percentage <= 100)` _(SQL via `--create-only`)_   | Consistência do progresso global por obra e base confiável p/ anti-spoiler |
+| `Rating`     | Uma nota por mídia + faixa                    | `@@unique([userId, mediaId])` + `CHECK (score >= 1.0 AND score <= 5.0)` _(SQL via `--create-only`)_                                   | Evita inflação artificial de média                                         |
+| `Review`     | Uma resenha por mídia                         | Índice parcial SQL _(`--create-only`)_: `UNIQUE ("userId", "mediaId") WHERE "deletedAt" IS NULL`                                      | Uma resenha ativa por usuário em cada título                               |
+| `Comment`    | Alvo exclusivo (XOR)                          | `CHECK (("postId" IS NOT NULL)::int + ("reviewId" IS NOT NULL)::int = 1)` _(SQL via `--create-only`)_                                 | Comentário pertence exclusivamente a um `Post` ou a uma `Review`           |
+| `Message`    | Idempotência de envio no chat                 | Índice parcial SQL _(`--create-only`)_: `UNIQUE ("senderId", "clientMessageId") WHERE "clientMessageId" IS NOT NULL`                  | Evita duplicação de mensagens em retries de rede/Socket.IO                 |
+| `UserReward` | Conquista única                               | `@@unique([userId, rewardId])`                                                                                                        | Impede concessão duplicada de badge                                        |
+
+> **Nota sobre constraints SQL customizadas:** conforme a §2.2, todas as `CHECK` constraints (`Friendship`, `Progress`, `Rating`, `Comment`) e índices parciais (`Cycle`, `Review`, `Message`) não expressos nativamente no `schema.prisma` são adicionados manualmente no `migration.sql` gerado com `prisma migrate dev --create-only`, antes da aplicação da migration.
 
 ### 4.2 Pontos de concorrência e estratégias de proteção
 
-| Cenário concorrente                                  | Risco                                                                            | Estratégia adotada                                                                                                                                                                                                                                                    |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Rotação de refresh token (`Session`)**             | Duas requisições paralelas renovarem o mesmo token                               | **Já implementado:** `updateMany` condicional validando `refreshTokenHash`, `revokedAt: null` e `expiresAt > now` ([`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md))                                                                                            |
-| **Votação simultânea e fechamento de `Poll`**        | Duplo voto ou voto aceito após o encerramento                                    | Transação Prisma validando `Poll.status === 'OPEN'` e `closesAt > now()` + `@@unique([pollId, userId])` (ou `upsert` quando troca de voto for permitida antes do encerramento)                                                                                        |
-| **Importação concorrente da mesma mídia (`Media`)**  | Dois usuários selecionam o mesmo título externo no mesmo instante → erro `P2002` | `upsert` atômico por `(externalSource, externalId)` com fallback de leitura caso ocorra conflito em corrida de inserção                                                                                                                                               |
-| **Gestão de papéis em `ClubMember`**                 | Último `OWNER` sair ou ser rebaixado simultaneamente, deixando clube órfão       | Transação com bloqueio de linha (`SELECT ... FOR UPDATE` nos registros de `OWNER` do clube) antes de rebaixar/remover                                                                                                                                                 |
-| **Atualização de `Progress` e leitura anti-spoiler** | Usuário tentar ler `Post` acima do seu progresso real                            | **Autorização 100% server-side:** a API consulta `Progress` do usuário autenticado e oculta/bloqueia o conteúdo de `Post`/`Comment` cujo `checkpoint.targetValue` (ou `spoilerThreshold`) exceda o progresso atual (exceto autor/moderador conforme regra de produto) |
-| **Chat de clube (`Message`) + reconexão Socket.IO**  | Perda ou duplicação de mensagens durante queda de conexão                        | Persistir primeiro no PostgreSQL para gerar `(createdAt, id)` canônico e só então emitir o evento Socket.IO; na reconexão, cliente ressincroniza via REST usando cursor do último `(createdAt, id)` recebido                                                          |
-| **Concessão de `UserReward` e moderação assíncrona** | Retries de eventos gerarem badges ou ações duplicadas                            | Escrita idempotente (`createMany({ skipDuplicates: true })` / `upsert`) e registro auditável em `ModerationAction`                                                                                                                                                    |
+| Cenário concorrente                                  | Risco                                                                            | Estratégia adotada                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rotação de refresh token (`Session`)**             | Duas requisições paralelas renovarem o mesmo token                               | **Já implementado:** `updateMany` condicional validando `refreshTokenHash`, `revokedAt: null` e `expiresAt > now` ([`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md))                                                                                                                                                                                     |
+| **Votação simultânea e fechamento de `Poll`**        | Duplo voto ou voto aceito após o encerramento                                    | Transação Prisma validando `Poll.status === 'OPEN'` e `closesAt > now()` + `@@unique([pollId, userId])` (ou `upsert` quando troca de voto for permitida antes do encerramento)                                                                                                                                                                                 |
+| **Importação concorrente da mesma mídia (`Media`)**  | Dois usuários selecionam o mesmo título externo no mesmo instante → erro `P2002` | `upsert` atômico por `(externalSource, externalId)` com fallback de leitura caso ocorra conflito em corrida de inserção                                                                                                                                                                                                                                        |
+| **Gestão de papéis em `ClubMember`**                 | Último `OWNER` sair ou ser rebaixado simultaneamente, deixando clube órfão       | Transação com bloqueio de linha (`SELECT ... FOR UPDATE` nos registros de `OWNER` do clube) antes de rebaixar/remover                                                                                                                                                                                                                                          |
+| **Atualização de `Progress` e leitura anti-spoiler** | Usuário tentar ler `Post` acima do seu progresso real                            | **Autorização 100% server-side:** a API consulta o progresso global `(userId, mediaId)` do usuário autenticado (tratando ausência como `0`) e aplica `effectiveThreshold = checkpoint.targetValue ?? post.spoilerThreshold ?? 0`; conteúdos acima desse limite são bloqueados/ocultados na resposta (exceto para autor do post e moderadores/`OWNER` do clube) |
+| **Chat de clube (`Message`) + reconexão Socket.IO**  | Perda ou duplicação de mensagens durante queda de conexão                        | Persistir primeiro no PostgreSQL com deduplicação opcional via `(senderId, clientMessageId)` para gerar `(createdAt, id)` canônico e só então emitir o evento Socket.IO; na reconexão, o cliente ressincroniza via REST usando cursor do último `(createdAt, id)` recebido                                                                                     |
+| **Concessão de `UserReward` e moderação assíncrona** | Retries de eventos gerarem badges ou ações duplicadas                            | Escrita idempotente (`createMany({ skipDuplicates: true })` / `upsert`) e registro auditável em `ModerationAction`                                                                                                                                                                                                                                             |
 
 ### 4.3 Índices estratégicos planejados
 
 - **Busca avançada (`E2` / _Advanced Search_):**
   - `Media(type, releaseYear)` e índice GIN (`pg_trgm`) em `Media(title)` e `Club(name)` para busca parcial case-insensitive rápida.
-  - `MediaMetadata(genres)` com índice GIN para filtragem por gênero.
+  - `MediaMetadata(genres)` e `MediaMetadata(creators)` (`TEXT[]`) com índices GIN para filtragem por gênero e criador/autor.
 - **Leitura temporal quente (`E3`–`E5`):**
   - `Message(clubId, createdAt DESC, id DESC)` — paginação do chat de clube.
   - `Notification(userId, readAt, createdAt DESC)` — contagem de não lidas e caixa de notificações.
@@ -554,6 +559,7 @@ Em todas as fases, permanecem obrigatórias as regras de [`05 - PRISMA_MIGRATION
 
 ### Premissas assumidas nesta definição
 
+- **Progresso global por mídia (`Progress`):** no MVP existe no máximo **1 progresso por `(userId, mediaId)`**, compartilhado entre todos os clubes/ciclos que consumam a mesma obra; suporte a progressos isolados por ciclo (releituras simultâneas) fica como evolução pós-MVP caso o produto passe a exigir.
 - **Chat (`Message`):** escopo inicial restrito a salas de **clubes** (`clubId`), mantendo o modelo preparado para eventual extensão a DMs entre amigos em fase posterior.
 - **Ciclos simultâneos:** no máximo **1 ciclo `ACTIVE` por clube** no MVP (com histórico de ciclos encerrados e fila de ciclos planejados).
 - **Avatares e uploads:** armazenados em **volume Docker local** servido via Nginx, evitando dependência paga externa na avaliação 42.
