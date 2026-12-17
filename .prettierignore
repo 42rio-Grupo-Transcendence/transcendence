@@ -6,3 +6,4 @@ coverage
 .vite
 *.tsbuildinfo
 pnpm-lock.yaml
+apps/web/src/routeTree.gen.ts
