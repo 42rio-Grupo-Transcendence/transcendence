@@ -7,11 +7,8 @@ build/
 coverage/
 
 # Environment variables
-.env
-.env.*
-!.env.example
-!**/.env.example
-!infra/.env.homolog.example
+infra/.env
+infra/.env.homolog
 
 # Logs
 *.log
