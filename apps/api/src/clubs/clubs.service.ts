@@ -167,6 +167,24 @@ export class ClubsService {
     return club.ownerId === userId;
   }
 
+  private async requireOwnerClub(userId: string, clubId: string) {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+  
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    if (!this.isOwner(userId, club)) {
+      throw new ForbiddenException(
+        'Only the club owner can manage join requests',
+      );
+    }
+  
+    return club;
+  }
+
   private canDiscoverClub(
     userId: string,
     club: { ownerId: string; privacy: Club['privacy'] },
@@ -253,9 +271,9 @@ export class ClubsService {
       throw new NotFoundException('Club not found');
     }
   
-    if (club.privacy !== 'PUBLIC') {
+    if (club.privacy === 'INVITE_ONLY') {
       throw new BadRequestException(
-        'Only public clubs accept direct join for now',
+        'Invite-only clubs require an invitation',
       );
     }
   
@@ -263,9 +281,19 @@ export class ClubsService {
       throw new ConflictException('Already a member of this club');
     }
   
+    if (membership?.status === 'PENDING') {
+      throw new ConflictException('Join request already pending');
+    }
+  
+    if (membership?.status === 'INVITED') {
+      throw new ConflictException('You already have an invitation to this club');
+    }
+  
     if (membership?.status === 'BANNED') {
       throw new ForbiddenException('You cannot join this club');
     }
+  
+    const isPrivate = club.privacy === 'PRIVATE';
   
     try {
       const created = await this.prisma.clubMember.create({
@@ -273,8 +301,8 @@ export class ClubsService {
           clubId: club.id,
           userId,
           role: 'MEMBER',
-          status: 'ACTIVE',
-          joinedAt: new Date(),
+          status: isPrivate ? 'PENDING' : 'ACTIVE',
+          joinedAt: isPrivate ? null : new Date(),
         },
       });
   
@@ -323,6 +351,20 @@ export class ClubsService {
     });
   
     return members.map((member) => this.toMemberContract(member));
+  }
+
+  async listRequests(userId: string, clubId: string): Promise<ClubMember[]> {
+    const club = await this.requireOwnerClub(userId, clubId);
+  
+    const requests = await this.prisma.clubMember.findMany({
+      where: {
+        clubId: club.id,
+        status: 'PENDING',
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+  
+    return requests.map((member) => this.toMemberContract(member));
   }
 
   async update(
@@ -411,6 +453,48 @@ export class ClubsService {
 
     await this.prisma.club.delete({
       where: { id: club.id },
+    });
+  }
+
+  async approveRequest(
+    ownerId: string,
+    clubId: string,
+    targetUserId: string,
+  ): Promise<ClubMember> {
+    const club = await this.requireOwnerClub(ownerId, clubId);
+  
+    const membership = await this.findMembership(club.id, targetUserId);
+  
+    if (!membership || membership.status !== 'PENDING') {
+      throw new NotFoundException('Join request not found');
+    }
+  
+    const updated = await this.prisma.clubMember.update({
+      where: { id: membership.id },
+      data: {
+        status: 'ACTIVE',
+        joinedAt: new Date(),
+      },
+    });
+  
+    return this.toMemberContract(updated);
+  }
+
+  async rejectRequest(
+    ownerId: string,
+    clubId: string,
+    targetUserId: string,
+  ): Promise<void> {
+    const club = await this.requireOwnerClub(ownerId, clubId);
+  
+    const membership = await this.findMembership(club.id, targetUserId);
+  
+    if (!membership || membership.status !== 'PENDING') {
+      throw new NotFoundException('Join request not found');
+    }
+  
+    await this.prisma.clubMember.delete({
+      where: { id: membership.id },
     });
   }
 }

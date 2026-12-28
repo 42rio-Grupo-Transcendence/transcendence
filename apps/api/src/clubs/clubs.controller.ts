@@ -41,13 +41,40 @@ export class ClubsController {
   ): Promise<ClubMember> {
     return this.clubsService.join(request.user.id, id);
   }
-  
+
   @Get(':id/members')
   listMembers(
     @Req() request: Request & { user: { id: string } },
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ClubMember[]> {
     return this.clubsService.listMembers(request.user.id, id);
+  }
+
+  @Get(':id/requests')
+  listRequests(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ClubMember[]> {
+    return this.clubsService.listRequests(request.user.id, id);
+  }
+  
+  @Post(':id/requests/:userId/approve')
+  approveRequest(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<ClubMember> {
+    return this.clubsService.approveRequest(request.user.id, id, userId);
+  }
+  
+  @Post(':id/requests/:userId/reject')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  rejectRequest(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<void> {
+    return this.clubsService.rejectRequest(request.user.id, id, userId);
   }
 
   @Get()
