@@ -7,6 +7,7 @@ export type {
 
 export type {
   Club,
+  ClubCard,
   ClubPrivacy,
   CreateClubData,
 } from './club.js';

@@ -1,9 +1,11 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { Club } from '@commonroom/contracts';
+import type { ClubCard, Club } from '@commonroom/contracts';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClubDto } from './dto/create-club.dto';
+
+import { NotFoundException } from '@nestjs/common';
 
 @Injectable()
 export class ClubsService {
@@ -89,6 +91,86 @@ export class ClubsService {
       ownerId: club.ownerId,
       createdAt: club.createdAt.toISOString(),
       updatedAt: club.updatedAt.toISOString(),
+    };
+  }
+
+  private toCard(club: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    language: string;
+    privacy: Club['privacy'];
+    ownerId: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }): ClubCard {
+    return {
+      id: club.id,
+      name: club.name,
+      slug: club.slug,
+      description: club.description,
+      language: club.language,
+      privacy: club.privacy,
+      ownerId: club.ownerId,
+      createdAt: club.createdAt.toISOString(),
+      updatedAt: club.updatedAt.toISOString(),
+    };
+  }
+
+  private isOwner(userId: string, club: { ownerId: string }): boolean {
+    return club.ownerId === userId;
+  }
+  
+  private canDiscoverClub(
+    userId: string,
+    club: { ownerId: string; privacy: Club['privacy'] },
+  ): boolean {
+    if (this.isOwner(userId, club)) {
+      return true;
+    }
+  
+    return club.privacy === 'PUBLIC' || club.privacy === 'PRIVATE';
+  }
+  
+  private canViewClubInterior(
+    userId: string,
+    club: { ownerId: string; privacy: Club['privacy'] },
+  ): boolean {
+    if (this.isOwner(userId, club)) {
+      return true;
+    }
+  
+    return club.privacy === 'PUBLIC';
+  }
+
+  async findAll(userId: string): Promise<ClubCard[]> {
+    const clubs = await this.prisma.club.findMany({
+      where: {
+        OR: [
+          { privacy: 'PUBLIC' },
+          { privacy: 'PRIVATE' },
+          { ownerId: userId },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  
+    return clubs.map((club) => this.toCard(club));
+  }
+
+  async findOne(userId: string, clubId: string): Promise<Club> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+  
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    return {
+      ...this.toCard(club),
+      rules: this.canViewClubInterior(userId, club) ? club.rules : null,
     };
   }
 }

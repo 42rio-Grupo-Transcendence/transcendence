@@ -1,16 +1,19 @@
 export type ClubPrivacy = 'PUBLIC' | 'PRIVATE' | 'INVITE_ONLY';
 
-export type Club = {
+export type ClubCard = {
   id: string;
   name: string;
   slug: string;
   description: string;
   language: string;
-  rules: string;
   privacy: ClubPrivacy;
   ownerId: string;
   createdAt: string;
   updatedAt: string;
+};
+
+export type Club = ClubCard & {
+  rules: string | null;
 };
 
 export type CreateClubData = {
