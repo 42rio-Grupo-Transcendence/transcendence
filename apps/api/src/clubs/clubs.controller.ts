@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -14,6 +15,7 @@ import type { Club, ClubCard } from '@commonroom/contracts';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ClubsService } from './clubs.service';
 import { CreateClubDto } from './dto/create-club.dto';
+import { UpdateClubDto } from './dto/update-club.dto';
 
 @Controller('clubs')
 @UseGuards(JwtAuthGuard)
@@ -41,5 +43,14 @@ export class ClubsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<Club> {
     return this.clubsService.findOne(request.user.id, id);
+  }
+
+  @Patch(':id')
+  update(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateClubDto,
+  ): Promise<Club> {
+    return this.clubsService.update(request.user.id, id, dto);
   }
 }

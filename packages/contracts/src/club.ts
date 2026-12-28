@@ -23,3 +23,11 @@ export type CreateClubData = {
   rules: string;
   privacy?: ClubPrivacy;
 };
+
+export type UpdateClubData = {
+  name?: string;
+  description?: string;
+  language?: string;
+  rules?: string;
+  privacy?: ClubPrivacy;
+};

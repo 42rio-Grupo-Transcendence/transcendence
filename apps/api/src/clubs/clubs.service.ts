@@ -4,8 +4,13 @@ import type { ClubCard, Club } from '@commonroom/contracts';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClubDto } from './dto/create-club.dto';
+import { UpdateClubDto } from './dto/update-club.dto';
 
-import { NotFoundException } from '@nestjs/common';
+import { 
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException
+} from '@nestjs/common';
 
 @Injectable()
 export class ClubsService {
@@ -40,22 +45,27 @@ export class ClubsService {
     }
   }
 
-  private async allocateSlug(name: string): Promise<string> {
+  private async allocateSlug(
+    name: string,
+    excludeClubId?: string,
+  ): Promise<string> {
     const base = this.slugify(name) || 'clube';
     let candidate = base;
     let suffix = 2;
-
-    while (
-      await this.prisma.club.findUnique({
+  
+    while (true) {
+      const existing = await this.prisma.club.findUnique({
         where: { slug: candidate },
         select: { id: true },
-      })
-    ) {
+      });
+  
+      if (!existing || existing.id === excludeClubId) {
+        return candidate;
+      }
+  
       candidate = `${base}-${suffix}`;
       suffix += 1;
     }
-
-    return candidate;
   }
 
   private slugify(name: string): string {
@@ -172,5 +182,68 @@ export class ClubsService {
       ...this.toCard(club),
       rules: this.canViewClubInterior(userId, club) ? club.rules : null,
     };
+  }
+
+  async update(
+    userId: string,
+    clubId: string,
+    dto: UpdateClubDto,
+  ): Promise<Club> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+  
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    if (!this.isOwner(userId, club)) {
+      throw new ForbiddenException('Only the club owner can update this club');
+    }
+  
+    const data: {
+      name?: string;
+      slug?: string;
+      description?: string;
+      language?: string;
+      rules?: string;
+      privacy?: Club['privacy'];
+    } = {};
+  
+    if (dto.name !== undefined) {
+      const name = dto.name.trim();
+      data.name = name;
+  
+      if (name !== club.name) {
+        data.slug = await this.allocateSlug(name, club.id);
+      }
+    }
+  
+    if (dto.description !== undefined) {
+      data.description = dto.description.trim();
+    }
+  
+    if (dto.language !== undefined) {
+      data.language = dto.language.trim();
+    }
+  
+    if (dto.rules !== undefined) {
+      data.rules = dto.rules.trim();
+    }
+  
+    if (dto.privacy !== undefined) {
+      data.privacy = dto.privacy;
+    }
+  
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('No club fields to update');
+    }
+  
+    const updated = await this.prisma.club.update({
+      where: { id: club.id },
+      data,
+    });
+  
+    return this.toContract(updated);
   }
 }

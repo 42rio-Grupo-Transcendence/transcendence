@@ -10,4 +10,5 @@ export type {
   ClubCard,
   ClubPrivacy,
   CreateClubData,
+  UpdateClubData,
 } from './club.js';
