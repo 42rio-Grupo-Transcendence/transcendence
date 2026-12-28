@@ -275,7 +275,7 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 
 Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — jobs **Quality**, **Vuln scan**, **Secret scan**, **Docker images** e **Publish images**.
 
-Em todo PR/push para `main` ou `homolog` a CI corre **Quality** (lockfile, format, lint, generate, **typecheck**, **migrate deploy** num Postgres de serviço, build, testes unitários, **e2e de auth** no mesmo Postgres) e, em paralelo, **Secret scan** (Gitleaks no histórico; config `.gitleaks.toml`) e **Vuln scan** (Trivy filesystem). O job **Docker images** constrói as três imagens no runner **sem** as enviar ao registry.
+Em todo PR/push para `main` ou `homolog` a CI corre **Quality** (lockfile, format, lint, generate, **typecheck**, **migrate deploy** num Postgres de serviço, build, testes unitários, **e2e de auth e de clubes** no mesmo Postgres) e, em paralelo, **Secret scan** (Gitleaks no histórico; config `.gitleaks.toml`) e **Vuln scan** (Trivy filesystem). O job **Docker images** constrói as três imagens no runner **sem** as enviar ao registry.
 
 Em **push** para `main` ou `homolog` (depois do Quality), **Publish images** envia `commonroom-{postgres,api,nginx}` para o GHCR com tag = 12 caracteres do SHA do commit. **Não** corre em pull request (Skipped é esperado). O `make up` local continua a usar imagens `:dev`. O `GITHUB_TOKEN` da org já tem `packages: write`; o primeiro push (ensaio em `feat/infra`, tag `27ff2e83daad`) foi validado. Detalhes: [`07 - CI_GITHUB_ACTIONS.md`](07%20-%20CI_GITHUB_ACTIONS.md).
 

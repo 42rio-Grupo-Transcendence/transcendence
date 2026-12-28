@@ -22,16 +22,16 @@ A existência de uma sessão no banco é verificada mesmo quando o JWT é válid
 
 ### Componentes
 
-| Componente                                       | Responsabilidade                                                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| React (`apps/web/src/App.tsx`)                   | Formulários, verificação inicial da sessão e apresentação do estado de autenticação            |
-| Cliente HTTP (`apps/web/src/lib/api.ts`)         | Tipos, `ApiError`, chamadas com cookies e refresh automático                                   |
-| Compatibilidade (`apps/web/src/lib/auth-api.ts`) | Reexporta o cliente e os tipos de `api.ts`, sem implementação duplicada                        |
-| `AuthController` (NestJS)                        | Endpoints, leitura e configuração de cookies, respostas HTTP                                   |
-| `AuthService`                                    | Cadastro, verificação de credenciais, criação/revogação de sessões e rotação de refresh tokens |
-| `JwtAuthGuard`                                   | Validação do JWT e verificação da sessão no banco                                              |
-| `OriginGuard`                                    | Verificação da origem de requisições que podem modificar dados                                 |
-| Prisma + PostgreSQL                              | Persistência de usuários e sessões                                                             |
+| Componente                                       | Responsabilidade                                                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| React (`apps/web/src/App.tsx`)                   | Formulários, verificação inicial da sessão e apresentação do estado de autenticação                               |
+| Cliente HTTP (`apps/web/src/lib/api.ts`)         | Tipos, `ApiError`, chamadas com cookies e refresh automático                                                      |
+| Compatibilidade (`apps/web/src/lib/auth-api.ts`) | Reexporta o cliente e os tipos de `api.ts`, sem implementação duplicada                                           |
+| `AuthController` (NestJS)                        | Endpoints, leitura e configuração de cookies, respostas HTTP                                                      |
+| `AuthService`                                    | Cadastro, verificação de credenciais, criação/revogação de sessões e rotação de refresh tokens                    |
+| `JwtAuthGuard`                                   | Validação do JWT e verificação da sessão no banco; exportado pelo `AuthModule` para outros domínios (ex.: clubes) |
+| `OriginGuard`                                    | Verificação da origem de requisições que podem modificar dados                                                    |
+| Prisma + PostgreSQL                              | Persistência de usuários e sessões                                                                                |
 
 ```mermaid
 flowchart LR

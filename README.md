@@ -2,7 +2,7 @@ _This project has been created as part of the 42 curriculum by anacpp._
 
 # CommonRoom — ft_transcendence
 
-> **Status:** Engineering foundation in progress (Docker/Inception-style infra operational)  
+> **Status:** Product implementation in progress (E0 done; E1 auth in place; E3-F01 clubs API)  
 > **Project:** ft_transcendence  
 > **Product:** CommonRoom  
 > **Repository:** `anacpp/transcendence`
@@ -40,9 +40,9 @@ Create a coherent multi-user social experience that connects:
 
 ## Current Project Phase
 
-The project is in **M0 — Definitions & Foundation**.
+The engineering foundation (**E0**) is in place. Product work has started: authentication (part of **E1**) and the clubs API (**E3-F01**).
 
-Já em funcionamento (base M0 / E0):
+Já em funcionamento:
 
 - Um Dockerfile por serviço em `infra/`: `postgres`, `api`, `nginx`
 - Docker Compose com rede interna; Nginx é a única porta publicada (`8080`)
@@ -53,11 +53,15 @@ Já em funcionamento (base M0 / E0):
 - `GET /api/health` consulta o Postgres (`database: up` ou 503 se down)
 - Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue (`task` e `bug`), `CODEOWNERS`
 - Node 24 pinado em `.nvmrc`
-- Contratos partilhados: `packages/contracts` (`AuthUser` = `id`, `username`, `email`)
-- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
+- Contratos partilhados: `packages/contracts` (`AuthUser`; `Club`, `ClubCard`, `CreateClubData`, `UpdateClubData`)
+- Autenticação: cadastro, login, refresh, logout e sessão (cookies HttpOnly). Detalhes: [`docs/06 - AUTHENTICATION.md`](docs/06%20-%20AUTHENTICATION.md)
+- Clubes (E3-F01, API): `POST/GET/PATCH/DELETE /api/clubs`. Detalhes: [`docs/09 - CLUBS.md`](docs/09%20-%20CLUBS.md)
+- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth e clubes com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
 - Homolog: `infra/docker-compose.homolog.yaml` + `make homolog-up` (pull por SHA, sem build). Publish e smoke (health) validados.
 
 Épico **E0** (fundação de engenharia no repo + GHCR + pull homolog): pronto. VPS partilhada e TLS de avaliação ficam fora deste fecho.
+
+E3-F01 cobre a API de gestão de clubes. Telas, membros e papéis (F02), ciclos e enquetes ainda não entram neste fecho.
 
 Guia local: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
 Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -149,7 +153,7 @@ The final choices, versions, constraints, and trade-offs will be recorded in the
 
 ## Database Schema
 
-The final database schema has not yet been approved.
+The implemented schema currently contains `User`, `Session`, and `Club` (see [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma)). The remaining domain model from the PRD is still planned:
 
 The initial domain model defined in the PRD includes:
 
@@ -174,23 +178,23 @@ The initial domain model defined in the PRD includes:
 - `Reward`
 - `ModerationAction`
 
-A finalized ERD, field definitions, relationships, constraints, and data types will be added after the architecture and database refinement tasks are completed.
+High-level ERD and planned constraints: [`docs/08-BANCO_ENTIDADES_INTEGRACOES.md`](docs/08-BANCO_ENTIDADES_INTEGRACOES.md).
 
 ## Features List
 
 The following table represents the **planned scope**, not completed implementation.
 
-| Epic | Scope                                 | Status     |
-| ---- | ------------------------------------- | ---------- |
-| EA   | Architecture and stack definition     | Refinement |
-| EU   | UX, navigation, flows and screens     | Refinement |
-| E0   | Engineering foundation                | Done       |
-| E1   | Identity and access                   | Planned    |
-| E2   | Catalog and discovery                 | Planned    |
-| E3   | Clubs and cycles                      | Planned    |
-| E4   | Progress and spoiler-aware discussion | Planned    |
-| E5   | Real-time interaction                 | Planned    |
-| E6   | Recommendations and product evolution | Planned    |
+| Epic | Scope                                 | Status                  |
+| ---- | ------------------------------------- | ----------------------- |
+| EA   | Architecture and stack definition     | Refinement              |
+| EU   | UX, navigation, flows and screens     | Refinement              |
+| E0   | Engineering foundation                | Done                    |
+| E1   | Identity and access                   | In progress (auth done) |
+| E2   | Catalog and discovery                 | Planned                 |
+| E3   | Clubs and cycles                      | In progress (F01 API)   |
+| E4   | Progress and spoiler-aware discussion | Planned                 |
+| E5   | Real-time interaction                 | Planned                 |
+| E6   | Recommendations and product evolution | Planned                 |
 
 Feature ownership will be added as implementation tasks are assigned.
 
@@ -324,6 +328,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Fase atual:** M0 / E0 — fundação local + CI + GHCR + homolog por pull SHA  
-**Próximo:** épicos de produto (E1+) e, se o time quiser, VPS de homolog  
+**Fase atual:** produto — E1 parcial (auth) e E3-F01 (API de clubes)  
+**Próximo:** telas de clube, E3-F02 (membros e papéis) e o restante de E1/E2  
 **Entrega alvo:** meados de novembro/2026
