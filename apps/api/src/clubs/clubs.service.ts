@@ -173,7 +173,17 @@ export class ClubsService {
       where: { id: clubId },
     });
   
-    if (!club || !this.canDiscoverClub(userId, club)) {
+    if (!club) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    const membership = await this.findMembership(club.id, userId);
+    const canSeeClub =
+      this.canDiscoverClub(userId, club) ||
+      membership?.status === 'ACTIVE' ||
+      membership?.status === 'INVITED';
+  
+    if (!canSeeClub) {
       throw new NotFoundException('Club not found');
     }
   
