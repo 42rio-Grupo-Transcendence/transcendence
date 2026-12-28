@@ -1,4 +1,6 @@
 export type ClubPrivacy = 'PUBLIC' | 'PRIVATE' | 'INVITE_ONLY';
+export type ClubRole = 'OWNER' | 'MODERATOR' | 'MEMBER';
+export type ClubMemberStatus = 'ACTIVE' | 'PENDING' | 'INVITED' | 'BANNED';
 
 export type ClubCard = {
   id: string;
@@ -30,4 +32,15 @@ export type UpdateClubData = {
   language?: string;
   rules?: string;
   privacy?: ClubPrivacy;
+};
+
+export type ClubMember = {
+  id: string;
+  clubId: string;
+  userId: string;
+  role: ClubRole;
+  status: ClubMemberStatus;
+  joinedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };

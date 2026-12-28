@@ -20,18 +20,31 @@ export class ClubsService {
     const slug = await this.allocateSlug(dto.name);
 
     try {
-      const club = await this.prisma.club.create({
-        data: {
-          name: dto.name.trim(),
-          slug,
-          description: dto.description.trim(),
-          language: dto.language.trim(),
-          rules: dto.rules.trim(),
-          privacy: dto.privacy ?? 'PUBLIC',
-          ownerId,
-        },
+      const club = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.club.create({
+          data: {
+            name: dto.name.trim(),
+            slug,
+            description: dto.description.trim(),
+            language: dto.language.trim(),
+            rules: dto.rules.trim(),
+            privacy: dto.privacy ?? 'PUBLIC',
+            ownerId,
+          },
+        });
+      
+        await tx.clubMember.create({
+          data: {
+            clubId: created.id,
+            userId: ownerId,
+            role: 'OWNER',
+            status: 'ACTIVE',
+            joinedAt: new Date(),
+          },
+        });
+      
+        return created;
       });
-
       return this.toContract(club);
     } catch (error) {
       if (
@@ -143,15 +156,16 @@ export class ClubsService {
     return club.privacy === 'PUBLIC' || club.privacy === 'PRIVATE';
   }
 
+  private async findMembership(clubId: string, userId: string) {
+    return this.prisma.clubMember.findUnique({
+      where: { clubId_userId: { clubId, userId } },
+    });
+  }
+  
   private canViewClubInterior(
-    userId: string,
-    club: { ownerId: string; privacy: Club['privacy'] },
+    membership: { status: string } | null,
   ): boolean {
-    if (this.isOwner(userId, club)) {
-      return true;
-    }
-
-    return club.privacy === 'PUBLIC';
+    return membership?.status === 'ACTIVE';
   }
 
   async findAll(userId: string): Promise<ClubCard[]> {
@@ -174,13 +188,27 @@ export class ClubsService {
       where: { id: clubId },
     });
 
-    if (!club || !this.canDiscoverClub(userId, club)) {
+    if (!club) {
+      throw new NotFoundException('Club not found');
+    }
+
+    const membership = await this.findMembership(club.id, userId);
+
+    if (
+      club.privacy === 'INVITE_ONLY' &&
+      membership?.status !== 'ACTIVE' &&
+      membership?.status !== 'INVITED'
+    ) {
+      throw new NotFoundException('Club not found');
+    }
+
+    if (!this.canDiscoverClub(userId, club) && membership?.status !== 'INVITED') {
       throw new NotFoundException('Club not found');
     }
 
     return {
       ...this.toCard(club),
-      rules: this.canViewClubInterior(userId, club) ? club.rules : null,
+      rules: this.canViewClubInterior(membership) ? club.rules : null,
     };
   }
 

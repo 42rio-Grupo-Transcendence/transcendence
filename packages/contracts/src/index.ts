@@ -8,6 +8,7 @@ export type {
 export type {
   Club,
   ClubCard,
+  ClubMember,
   ClubPrivacy,
   CreateClubData,
   UpdateClubData,
