@@ -9,7 +9,9 @@ export type {
   Club,
   ClubCard,
   ClubMember,
+  ClubMemberStatus,
   ClubPrivacy,
+  ClubRole,
   CreateClubData,
   UpdateClubData,
 } from './club.js';

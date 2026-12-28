@@ -14,7 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { Club, ClubCard } from '@commonroom/contracts';
+import type { Club, ClubCard, ClubMember } from '@commonroom/contracts';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ClubsService } from './clubs.service';
@@ -32,6 +32,22 @@ export class ClubsController {
     @Body() dto: CreateClubDto,
   ): Promise<Club> {
     return this.clubsService.create(request.user.id, dto);
+  }
+
+  @Post(':id/join')
+  join(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ClubMember> {
+    return this.clubsService.join(request.user.id, id);
+  }
+  
+  @Get(':id/members')
+  listMembers(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ClubMember[]> {
+    return this.clubsService.listMembers(request.user.id, id);
   }
 
   @Get()
