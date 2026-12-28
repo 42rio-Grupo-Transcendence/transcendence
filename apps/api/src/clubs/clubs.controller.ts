@@ -20,6 +20,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ClubsService } from './clubs.service';
 import { CreateClubDto } from './dto/create-club.dto';
 import { UpdateClubDto } from './dto/update-club.dto';
+import { InviteClubDto } from './dto/invite-club.dto';
 
 @Controller('clubs')
 @UseGuards(JwtAuthGuard)
@@ -57,7 +58,7 @@ export class ClubsController {
   ): Promise<ClubMember[]> {
     return this.clubsService.listRequests(request.user.id, id);
   }
-  
+
   @Post(':id/requests/:userId/approve')
   approveRequest(
     @Req() request: Request & { user: { id: string } },
@@ -66,7 +67,7 @@ export class ClubsController {
   ): Promise<ClubMember> {
     return this.clubsService.approveRequest(request.user.id, id, userId);
   }
-  
+
   @Post(':id/requests/:userId/reject')
   @HttpCode(HttpStatus.NO_CONTENT)
   rejectRequest(
@@ -75,6 +76,40 @@ export class ClubsController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ): Promise<void> {
     return this.clubsService.rejectRequest(request.user.id, id, userId);
+  }
+
+  @Post(':id/invites')
+  invite(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InviteClubDto,
+  ): Promise<ClubMember> {
+    return this.clubsService.invite(request.user.id, id, dto);
+  }
+  
+  @Get(':id/invites')
+  listInvites(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ClubMember[]> {
+    return this.clubsService.listInvites(request.user.id, id);
+  }
+  
+  @Post(':id/invites/accept')
+  acceptInvite(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ClubMember> {
+    return this.clubsService.acceptInvite(request.user.id, id);
+  }
+  
+  @Post(':id/invites/decline')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  declineInvite(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.clubsService.declineInvite(request.user.id, id);
   }
 
   @Get()
