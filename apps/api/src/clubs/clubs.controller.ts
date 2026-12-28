@@ -65,10 +65,6 @@ export class ClubsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query('confirm') confirm?: string,
   ): Promise<void> {
-    return this.clubsService.remove(
-      request.user.id,
-      id,
-      confirm === 'true',
-    );
+    return this.clubsService.remove(request.user.id, id, confirm === 'true');
   }
 }

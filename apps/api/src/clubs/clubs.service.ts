@@ -6,10 +6,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateClubDto } from './dto/create-club.dto';
 import { UpdateClubDto } from './dto/update-club.dto';
 
-import { 
+import {
   BadRequestException,
   ForbiddenException,
-  NotFoundException
+  NotFoundException,
 } from '@nestjs/common';
 
 @Injectable()
@@ -52,17 +52,17 @@ export class ClubsService {
     const base = this.slugify(name) || 'clube';
     let candidate = base;
     let suffix = 2;
-  
+
     while (true) {
       const existing = await this.prisma.club.findUnique({
         where: { slug: candidate },
         select: { id: true },
       });
-  
+
       if (!existing || existing.id === excludeClubId) {
         return candidate;
       }
-  
+
       candidate = `${base}-${suffix}`;
       suffix += 1;
     }
@@ -131,7 +131,7 @@ export class ClubsService {
   private isOwner(userId: string, club: { ownerId: string }): boolean {
     return club.ownerId === userId;
   }
-  
+
   private canDiscoverClub(
     userId: string,
     club: { ownerId: string; privacy: Club['privacy'] },
@@ -139,10 +139,10 @@ export class ClubsService {
     if (this.isOwner(userId, club)) {
       return true;
     }
-  
+
     return club.privacy === 'PUBLIC' || club.privacy === 'PRIVATE';
   }
-  
+
   private canViewClubInterior(
     userId: string,
     club: { ownerId: string; privacy: Club['privacy'] },
@@ -150,7 +150,7 @@ export class ClubsService {
     if (this.isOwner(userId, club)) {
       return true;
     }
-  
+
     return club.privacy === 'PUBLIC';
   }
 
@@ -165,7 +165,7 @@ export class ClubsService {
       },
       orderBy: { createdAt: 'desc' },
     });
-  
+
     return clubs.map((club) => this.toCard(club));
   }
 
@@ -173,11 +173,11 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club || !this.canDiscoverClub(userId, club)) {
       throw new NotFoundException('Club not found');
     }
-  
+
     return {
       ...this.toCard(club),
       rules: this.canViewClubInterior(userId, club) ? club.rules : null,
@@ -192,15 +192,15 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club || !this.canDiscoverClub(userId, club)) {
       throw new NotFoundException('Club not found');
     }
-  
+
     if (!this.isOwner(userId, club)) {
       throw new ForbiddenException('Only the club owner can update this club');
     }
-  
+
     const data: {
       name?: string;
       slug?: string;
@@ -209,41 +209,41 @@ export class ClubsService {
       rules?: string;
       privacy?: Club['privacy'];
     } = {};
-  
+
     if (dto.name !== undefined) {
       const name = dto.name.trim();
       data.name = name;
-  
+
       if (name !== club.name) {
         data.slug = await this.allocateSlug(name, club.id);
       }
     }
-  
+
     if (dto.description !== undefined) {
       data.description = dto.description.trim();
     }
-  
+
     if (dto.language !== undefined) {
       data.language = dto.language.trim();
     }
-  
+
     if (dto.rules !== undefined) {
       data.rules = dto.rules.trim();
     }
-  
+
     if (dto.privacy !== undefined) {
       data.privacy = dto.privacy;
     }
-  
+
     if (Object.keys(data).length === 0) {
       throw new BadRequestException('No club fields to update');
     }
-  
+
     const updated = await this.prisma.club.update({
       where: { id: club.id },
       data,
     });
-  
+
     return this.toContract(updated);
   }
 
@@ -255,19 +255,19 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club || !this.canDiscoverClub(userId, club)) {
       throw new NotFoundException('Club not found');
     }
-  
+
     if (!this.isOwner(userId, club)) {
       throw new ForbiddenException('Only the club owner can delete this club');
     }
-  
+
     if (!confirm) {
       throw new BadRequestException('Club deletion requires confirmation');
     }
-  
+
     await this.prisma.club.delete({
       where: { id: club.id },
     });
