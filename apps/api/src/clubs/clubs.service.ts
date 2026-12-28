@@ -246,4 +246,30 @@ export class ClubsService {
   
     return this.toContract(updated);
   }
+
+  async remove(
+    userId: string,
+    clubId: string,
+    confirm: boolean,
+  ): Promise<void> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+  
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    if (!this.isOwner(userId, club)) {
+      throw new ForbiddenException('Only the club owner can delete this club');
+    }
+  
+    if (!confirm) {
+      throw new BadRequestException('Club deletion requires confirmation');
+    }
+  
+    await this.prisma.club.delete({
+      where: { id: club.id },
+    });
+  }
 }

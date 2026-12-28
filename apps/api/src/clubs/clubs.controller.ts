@@ -1,11 +1,15 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -52,5 +56,19 @@ export class ClubsController {
     @Body() dto: UpdateClubDto,
   ): Promise<Club> {
     return this.clubsService.update(request.user.id, id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('confirm') confirm?: string,
+  ): Promise<void> {
+    return this.clubsService.remove(
+      request.user.id,
+      id,
+      confirm === 'true',
+    );
   }
 }
