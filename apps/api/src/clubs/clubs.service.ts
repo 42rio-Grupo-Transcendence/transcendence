@@ -34,7 +34,7 @@ export class ClubsService {
             ownerId,
           },
         });
-      
+
         await tx.clubMember.create({
           data: {
             clubId: created.id,
@@ -44,7 +44,7 @@ export class ClubsService {
             joinedAt: new Date(),
           },
         });
-      
+
         return created;
       });
       return this.toContract(club);
@@ -163,7 +163,7 @@ export class ClubsService {
       createdAt: member.createdAt.toISOString(),
       updatedAt: member.updatedAt.toISOString(),
     };
-  }  
+  }
 
   private isOwner(userId: string, club: { ownerId: string }): boolean {
     return club.ownerId === userId;
@@ -173,27 +173,27 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club) {
       throw new NotFoundException('Club not found');
     }
-  
+
     const membership = await this.findMembership(club.id, userId);
     const canSeeClub =
       this.canDiscoverClub(userId, club) ||
       membership?.status === 'ACTIVE' ||
       membership?.status === 'INVITED';
-  
+
     if (!canSeeClub) {
       throw new NotFoundException('Club not found');
     }
-  
+
     return { club, membership };
   }
-  
+
   private async requireOwnerClub(userId: string, clubId: string) {
     const { club, membership } = await this.requireVisibleClub(userId, clubId);
-  
+
     if (
       !this.isOwner(userId, club) ||
       membership?.status !== 'ACTIVE' ||
@@ -201,23 +201,23 @@ export class ClubsService {
     ) {
       throw new ForbiddenException('Only the club owner can do this');
     }
-  
+
     return club;
   }
-  
+
   private async requireStaffClub(userId: string, clubId: string) {
     const { club, membership } = await this.requireVisibleClub(userId, clubId);
-  
+
     const isStaff =
       membership?.status === 'ACTIVE' &&
       (membership.role === 'OWNER' || membership.role === 'MODERATOR');
-  
+
     if (!isStaff) {
       throw new ForbiddenException(
         'Only the club owner or a moderator can do this',
       );
     }
-  
+
     return club;
   }
 
@@ -243,14 +243,14 @@ export class ClubsService {
       where: { id: userId },
       select: { id: true },
     });
-  
+
     if (!user) {
       throw new NotFoundException('User not found');
     }
-  
+
     return user;
   }
-  
+
   private canViewClubInterior(
     club: { privacy: Club['privacy'] },
     membership: { status: string } | null,
@@ -258,7 +258,7 @@ export class ClubsService {
     if (club.privacy === 'PUBLIC') {
       return true;
     }
-  
+
     return membership?.status === 'ACTIVE';
   }
 
@@ -281,7 +281,7 @@ export class ClubsService {
       },
       orderBy: { createdAt: 'desc' },
     });
-  
+
     return clubs.map((club) => this.toCard(club));
   }
 
@@ -322,13 +322,13 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club) {
       throw new NotFoundException('Club not found');
     }
-  
+
     const membership = await this.findMembership(club.id, userId);
-  
+
     if (
       club.privacy === 'INVITE_ONLY' &&
       membership?.status !== 'ACTIVE' &&
@@ -336,31 +336,31 @@ export class ClubsService {
     ) {
       throw new NotFoundException('Club not found');
     }
-  
+
     if (club.privacy === 'INVITE_ONLY') {
-      throw new BadRequestException(
-        'Invite-only clubs require an invitation',
-      );
+      throw new BadRequestException('Invite-only clubs require an invitation');
     }
-  
+
     if (membership?.status === 'ACTIVE') {
       throw new ConflictException('Already a member of this club');
     }
-  
+
     if (membership?.status === 'PENDING') {
       throw new ConflictException('Join request already pending');
     }
-  
+
     if (membership?.status === 'INVITED') {
-      throw new ConflictException('You already have an invitation to this club');
+      throw new ConflictException(
+        'You already have an invitation to this club',
+      );
     }
-  
+
     if (membership?.status === 'BANNED') {
       throw new ForbiddenException('You cannot join this club');
     }
-  
+
     const isPrivate = club.privacy === 'PRIVATE';
-  
+
     try {
       const created = await this.prisma.clubMember.create({
         data: {
@@ -371,7 +371,7 @@ export class ClubsService {
           joinedAt: isPrivate ? null : new Date(),
         },
       });
-  
+
       return this.toMemberContract(created);
     } catch (error) {
       if (
@@ -380,7 +380,7 @@ export class ClubsService {
       ) {
         throw new ConflictException('Already a member of this club');
       }
-  
+
       throw error;
     }
   }
@@ -389,13 +389,13 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club) {
       throw new NotFoundException('Club not found');
     }
-  
+
     const membership = await this.findMembership(club.id, userId);
-  
+
     if (
       club.privacy === 'INVITE_ONLY' &&
       membership?.status !== 'ACTIVE' &&
@@ -403,11 +403,11 @@ export class ClubsService {
     ) {
       throw new NotFoundException('Club not found');
     }
-  
+
     if (club.privacy !== 'PUBLIC' && membership?.status !== 'ACTIVE') {
       throw new ForbiddenException('Only active members can list club members');
     }
-  
+
     const members = await this.prisma.clubMember.findMany({
       where: {
         clubId: club.id,
@@ -415,13 +415,13 @@ export class ClubsService {
       },
       orderBy: { joinedAt: 'asc' },
     });
-  
+
     return members.map((member) => this.toMemberContract(member));
   }
 
   async listRequests(userId: string, clubId: string): Promise<ClubMember[]> {
     const club = await this.requireStaffClub(userId, clubId);
-  
+
     const requests = await this.prisma.clubMember.findMany({
       where: {
         clubId: club.id,
@@ -429,7 +429,7 @@ export class ClubsService {
       },
       orderBy: { createdAt: 'asc' },
     });
-  
+
     return requests.map((member) => this.toMemberContract(member));
   }
 
@@ -528,13 +528,13 @@ export class ClubsService {
     targetUserId: string,
   ): Promise<ClubMember> {
     const club = await this.requireStaffClub(ownerId, clubId);
-  
+
     const membership = await this.findMembership(club.id, targetUserId);
-  
+
     if (!membership || membership.status !== 'PENDING') {
       throw new NotFoundException('Join request not found');
     }
-  
+
     const updated = await this.prisma.clubMember.update({
       where: { id: membership.id },
       data: {
@@ -542,7 +542,7 @@ export class ClubsService {
         joinedAt: new Date(),
       },
     });
-  
+
     return this.toMemberContract(updated);
   }
 
@@ -552,13 +552,13 @@ export class ClubsService {
     targetUserId: string,
   ): Promise<void> {
     const club = await this.requireStaffClub(ownerId, clubId);
-  
+
     const membership = await this.findMembership(club.id, targetUserId);
-  
+
     if (!membership || membership.status !== 'PENDING') {
       throw new NotFoundException('Join request not found');
     }
-  
+
     await this.prisma.clubMember.delete({
       where: { id: membership.id },
     });
@@ -570,25 +570,25 @@ export class ClubsService {
     dto: InviteClubDto,
   ): Promise<ClubMember> {
     const club = await this.requireStaffClub(ownerId, clubId);
-  
+
     if (club.privacy !== 'INVITE_ONLY') {
       throw new BadRequestException(
         'Invitations are only available for invite-only clubs',
       );
     }
-  
+
     if (dto.userId === ownerId) {
       throw new BadRequestException('You cannot invite yourself');
     }
-  
+
     await this.requireUser(dto.userId);
-  
+
     const existing = await this.findMembership(club.id, dto.userId);
-  
+
     if (existing) {
       throw new ConflictException('User already has a membership in this club');
     }
-  
+
     try {
       const created = await this.prisma.clubMember.create({
         data: {
@@ -599,7 +599,7 @@ export class ClubsService {
           joinedAt: null,
         },
       });
-  
+
       return this.toMemberContract(created);
     } catch (error) {
       if (
@@ -610,14 +610,14 @@ export class ClubsService {
           'User already has a membership in this club',
         );
       }
-  
+
       throw error;
     }
   }
 
   async listInvites(userId: string, clubId: string): Promise<ClubMember[]> {
     const club = await this.requireStaffClub(userId, clubId);
-  
+
     const invites = await this.prisma.clubMember.findMany({
       where: {
         clubId: club.id,
@@ -625,7 +625,7 @@ export class ClubsService {
       },
       orderBy: { createdAt: 'asc' },
     });
-  
+
     return invites.map((member) => this.toMemberContract(member));
   }
 
@@ -633,17 +633,17 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club) {
       throw new NotFoundException('Club not found');
     }
-  
+
     const membership = await this.findMembership(club.id, userId);
-  
+
     if (!membership || membership.status !== 'INVITED') {
       throw new NotFoundException('Invitation not found');
     }
-  
+
     const updated = await this.prisma.clubMember.update({
       where: { id: membership.id },
       data: {
@@ -651,7 +651,7 @@ export class ClubsService {
         joinedAt: new Date(),
       },
     });
-  
+
     return this.toMemberContract(updated);
   }
 
@@ -659,17 +659,17 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club) {
       throw new NotFoundException('Club not found');
     }
-  
+
     const membership = await this.findMembership(club.id, userId);
-  
+
     if (!membership || membership.status !== 'INVITED') {
       throw new NotFoundException('Invitation not found');
     }
-  
+
     await this.prisma.clubMember.delete({
       where: { id: membership.id },
     });
@@ -679,13 +679,13 @@ export class ClubsService {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
-  
+
     if (!club) {
       throw new NotFoundException('Club not found');
     }
-  
+
     const membership = await this.findMembership(club.id, userId);
-  
+
     if (
       club.privacy === 'INVITE_ONLY' &&
       membership?.status !== 'ACTIVE' &&
@@ -693,17 +693,17 @@ export class ClubsService {
     ) {
       throw new NotFoundException('Club not found');
     }
-  
+
     if (!membership || membership.status !== 'ACTIVE') {
       throw new ForbiddenException('Only active members can leave this club');
     }
-  
+
     if (membership.role === 'OWNER' || club.ownerId === userId) {
       throw new ConflictException(
         'The club owner cannot leave while still owning the club',
       );
     }
-  
+
     await this.prisma.clubMember.delete({
       where: { id: membership.id },
     });
@@ -716,25 +716,27 @@ export class ClubsService {
   ): Promise<void> {
     const club = await this.requireStaffClub(actorId, clubId);
     const actor = await this.findMembership(club.id, actorId);
-  
+
     if (targetUserId === actorId) {
       throw new BadRequestException('Use leave to exit the club');
     }
-  
+
     const membership = await this.findMembership(club.id, targetUserId);
-  
+
     if (!membership || membership.status !== 'ACTIVE') {
       throw new NotFoundException('Club member not found');
     }
-  
+
     if (membership.role === 'OWNER') {
       throw new ForbiddenException('The club owner cannot be removed');
     }
-  
+
     if (membership.role === 'MODERATOR' && actor?.role !== 'OWNER') {
-      throw new ForbiddenException('Only the club owner can remove a moderator');
+      throw new ForbiddenException(
+        'Only the club owner can remove a moderator',
+      );
     }
-  
+
     await this.prisma.clubMember.delete({
       where: { id: membership.id },
     });
@@ -747,26 +749,28 @@ export class ClubsService {
     dto: UpdateClubMemberDto,
   ): Promise<ClubMember> {
     const club = await this.requireOwnerClub(ownerId, clubId);
-  
+
     if (targetUserId === ownerId) {
-      throw new BadRequestException('The club owner cannot change their own role');
+      throw new BadRequestException(
+        'The club owner cannot change their own role',
+      );
     }
-  
+
     const membership = await this.findMembership(club.id, targetUserId);
-  
+
     if (!membership || membership.status !== 'ACTIVE') {
       throw new NotFoundException('Club member not found');
     }
-  
+
     if (membership.role === 'OWNER') {
       throw new ForbiddenException('The club owner role cannot be changed');
     }
-  
+
     const updated = await this.prisma.clubMember.update({
       where: { id: membership.id },
       data: { role: dto.role },
     });
-  
+
     return this.toMemberContract(updated);
   }
 }

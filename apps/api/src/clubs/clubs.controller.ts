@@ -87,7 +87,7 @@ export class ClubsController {
   ): Promise<ClubMember> {
     return this.clubsService.invite(request.user.id, id, dto);
   }
-  
+
   @Get(':id/invites')
   listInvites(
     @Req() request: Request & { user: { id: string } },
@@ -95,7 +95,7 @@ export class ClubsController {
   ): Promise<ClubMember[]> {
     return this.clubsService.listInvites(request.user.id, id);
   }
-  
+
   @Post(':id/invites/accept')
   acceptInvite(
     @Req() request: Request & { user: { id: string } },
@@ -103,7 +103,7 @@ export class ClubsController {
   ): Promise<ClubMember> {
     return this.clubsService.acceptInvite(request.user.id, id);
   }
-  
+
   @Post(':id/invites/decline')
   @HttpCode(HttpStatus.NO_CONTENT)
   declineInvite(
@@ -139,12 +139,7 @@ export class ClubsController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpdateClubMemberDto,
   ): Promise<ClubMember> {
-    return this.clubsService.updateMemberRole(
-      request.user.id,
-      id,
-      userId,
-      dto,
-    );
+    return this.clubsService.updateMemberRole(request.user.id, id, userId, dto);
   }
 
   @Get()

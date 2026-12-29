@@ -72,7 +72,7 @@ jobs:
         env:
           JWT_ACCESS_SECRET: ci-test-secret-not-for-prod
           FRONTEND_ORIGIN: http://localhost:8080
-        run: pnpm --filter api test:e2e -- --runInBand auth.db.e2e-spec.ts clubs.db.e2e-spec.ts
+        run: pnpm --filter api test:e2e -- --runInBand auth.db.e2e-spec.ts clubs.db.e2e-spec.ts club-members.db.e2e-spec.ts
 
   vulns:
     name: Vuln scan
