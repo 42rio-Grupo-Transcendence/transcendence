@@ -2,16 +2,18 @@
 
 > **Projeto:** CommonRoom (ft_transcendence)  
 > **Escopo:** API da task E3-F01 (criar, listar, abrir, editar e excluir clubes)  
-> **Status:** API da F01 implementada; telas React e membership (F02) ficam fora deste fecho  
-> **Última revisão:** 28 de dezembro de 2026
+> **Status:** API da F01 implementada; membership (F02) está em [`10 - CLUB MEMBERS.md`](10%20-%20CLUB%20MEMBERS.md); telas React ficam fora deste fecho  
+> **Última revisão:** 29 de dezembro de 2026
 
 ## 1. Objetivo
 
 A F01 faz o clube existir como recurso persistente, com dono, modalidade de privacidade e regras de administração no servidor. O frontend ainda não tem telas de clube: o fluxo demonstrável desta task é a API.
 
+A criação do clube também grava o owner em `ClubMember` (`OWNER` + `ACTIVE`). Entrada, pedido, convite e papéis estão em [`10 - CLUB MEMBERS.md`](10%20-%20CLUB%20MEMBERS.md).
+
 Fora deste documento:
 
-- entrada, pedido, convite e papéis (`ClubMember`) — E3-F02
+- membros, papéis e modalidades de entrada — E3-F02
 - ciclos, checkpoints, propostas e enquetes — E3-F03 e E3-F04
 - catálogo de obras — E2
 
@@ -32,7 +34,7 @@ Migration: `apps/api/prisma/migrations/20261220191853_add_club`
 | `ownerId`                 | FK para `User`                         | `ON DELETE RESTRICT`                   |
 | `createdAt` / `updatedAt` | timestamp                              | `updatedAt` muda no `PATCH`            |
 
-`User.ownedClubs` é a relação inversa. Apagar a conta do owner **não** apaga o clube.
+`User.ownedClubs` é a relação inversa. `User.memberships` aponta para `ClubMember`. Apagar a conta do owner **não** apaga o clube.
 
 ## 3. Contratos compartilhados
 
@@ -48,25 +50,27 @@ Datas saem em ISO-8601. `ownerId` **não** entra no body: o dono é o usuário d
 
 Prefixo global: `/api`. Todas as rotas de clube exigem cookie de sessão (`JwtAuthGuard`). `POST`, `PATCH` e `DELETE` passam pelo `OriginGuard` (métodos de leitura não).
 
-| Método   | Rota                          | Sucesso              | Quem                                    |
-| -------- | ----------------------------- | -------------------- | --------------------------------------- |
-| `POST`   | `/api/clubs`                  | `201` + `Club`       | qualquer autenticado; vira owner        |
-| `GET`    | `/api/clubs`                  | `200` + `ClubCard[]` | autenticado                             |
-| `GET`    | `/api/clubs/:id`              | `200` + `Club`       | autenticado, se puder descobrir o clube |
-| `PATCH`  | `/api/clubs/:id`              | `200` + `Club`       | só o owner                              |
-| `DELETE` | `/api/clubs/:id?confirm=true` | `204`                | só o owner, com confirmação             |
+| Método   | Rota                          | Sucesso              | Quem                                               |
+| -------- | ----------------------------- | -------------------- | -------------------------------------------------- |
+| `POST`   | `/api/clubs`                  | `201` + `Club`       | qualquer autenticado; vira owner e membro `ACTIVE` |
+| `GET`    | `/api/clubs`                  | `200` + `ClubCard[]` | autenticado                                        |
+| `GET`    | `/api/clubs/:id`              | `200` + `Club`       | autenticado, se puder descobrir o clube            |
+| `PATCH`  | `/api/clubs/:id`              | `200` + `Club`       | só o owner                                         |
+| `DELETE` | `/api/clubs/:id?confirm=true` | `204`                | só o owner, com confirmação                        |
 
 `:id` precisa ser UUID (`ParseUUIDPipe`); senão `400`.
 
+As rotas de join, membros, pedidos, convites, saída e papéis estão em [`10 - CLUB MEMBERS.md`](10%20-%20CLUB%20MEMBERS.md).
+
 ### Privacidade na leitura
 
-| Modalidade    | Lista         | Detalhe para quem não é owner |
-| ------------- | ------------- | ----------------------------- |
-| `PUBLIC`      | aparece       | vitrine + `rules`             |
-| `PRIVATE`     | aparece       | vitrine + `rules: null`       |
-| `INVITE_ONLY` | só o owner vê | `404`                         |
+| Modalidade    | Lista                        | Detalhe para quem não é `ACTIVE`            |
+| ------------- | ---------------------------- | ------------------------------------------- |
+| `PUBLIC`      | aparece                      | vitrine + `rules`                           |
+| `PRIVATE`     | aparece                      | vitrine + `rules: null`                     |
+| `INVITE_ONLY` | owner, `ACTIVE` ou `INVITED` | `404`; `INVITED` vê vitrine + `rules: null` |
 
-O owner sempre vê os próprios clubes e as regras. Sem `ClubMember`, o único “de dentro” é o owner. Pedido de entrada em clube privado é F02.
+O owner sempre vê os próprios clubes e as regras. Membro `ACTIVE` lê o interior de `PRIVATE` e `INVITE_ONLY`.
 
 ### Administração
 
@@ -82,7 +86,7 @@ Arquivo: [`apps/api/test/clubs.db.e2e-spec.ts`](../apps/api/test/clubs.db.e2e-sp
 
 O e2e sobe o `AppModule` contra Postgres, cria dois usuários próprios (não usa o seed) e cobre criação das três modalidades, lista/detalhe, edição, recusa de administração por estranho e exclusão confirmada.
 
-A CI corre este ficheiro no mesmo passo do e2e de auth. Localmente o Postgres precisa estar acessível em `localhost` (a porta `5432` não é publicada no Compose padrão):
+A CI corre este ficheiro no mesmo passo dos e2e de auth e de membros. Localmente o Postgres precisa estar acessível em `localhost` (a porta `5432` não é publicada no Compose padrão):
 
 ```bash
 pnpm --filter api exec prisma migrate deploy
@@ -92,5 +96,4 @@ pnpm --filter api test:e2e -- --runInBand clubs.db.e2e-spec.ts
 ## 6. O que ainda não está nesta API
 
 - Telas de criar, ver, editar e o diálogo de confirmação da exclusão
-- `ClubMember`, papéis Owner/Moderator/Member e modalidades de entrada
 - Ciclos, checkpoints e enquetes

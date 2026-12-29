@@ -20,7 +20,7 @@
 
 Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Documentação: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
 
-O job **Quality** valida: `format:check`, `lint`, Prisma generate, **typecheck**, **migrate deploy** (Postgres na CI), `build`, `test` e os e2e `auth.db.e2e-spec.ts` e `clubs.db.e2e-spec.ts` no mesmo banco. Em paralelo, **Secret scan** corre Gitleaks (`docker run zricethezav/gitleaks:v8.24.0`; allowlist em `.gitleaks.toml`) e **Vuln scan** corre Trivy no filesystem.
+O job **Quality** valida: `format:check`, `lint`, Prisma generate, **typecheck**, **migrate deploy** (Postgres na CI), `build`, `test` e os e2e `auth.db.e2e-spec.ts`, `clubs.db.e2e-spec.ts` e `club-members.db.e2e-spec.ts` no mesmo banco. Em paralelo, **Secret scan** corre Gitleaks (`docker run zricethezav/gitleaks:v8.24.0`; allowlist em `.gitleaks.toml`) e **Vuln scan** corre Trivy no filesystem.
 
 Issues: templates em `.github/ISSUE_TEMPLATE/` (`task.md`, `bug.md`).
 

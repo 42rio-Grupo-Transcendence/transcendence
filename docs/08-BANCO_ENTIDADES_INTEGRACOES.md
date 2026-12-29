@@ -13,12 +13,12 @@ Este documento consolida as decisões técnicas de **persistência de dados**, *
 
 ### Estado já implementado no repositório
 
-| Componente        | Estado atual                                                                                                                                               | Referência                                                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Banco de dados    | PostgreSQL 16.x em imagem Alpine própria (`infra/postgres`), rede interna `commonroom_net`, sem porta `5432` exposta no host por padrão                    | [`02 - INFRA_DOCKER_POSTGRES_PRISMA.md`](02%20-%20INFRA_DOCKER_POSTGRES_PRISMA.md)                                            |
-| ORM e migrations  | Prisma 6 (`prisma` + `@prisma/client`), `PrismaService` global no NestJS, `prisma migrate deploy` no arranque do container da API e no job `Quality` da CI | [`05 - PRISMA_MIGRATIONS.md`](05%20-%20PRISMA_MIGRATIONS.md)                                                                  |
-| Schema vigente    | 3 modelos ativos (`User`, `Session` e `Club`) + enum `ClubPrivacy`, 4 migrations SQL versionadas e seed idempotente com Argon2id (`make seed`)             | [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) · [`apps/api/prisma/seed.ts`](../apps/api/prisma/seed.ts) |
-| Operação e backup | Volume persistente `commonroom_postgres_data`, `make backup` / `make restore FILE=...`, healthcheck `GET /api/health` com `SELECT 1`                       | [`definicao-infraestrutura.md`](definicao-infraestrutura.md)                                                                  |
+| Componente        | Estado atual                                                                                                                                                                                   | Referência                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Banco de dados    | PostgreSQL 16.x em imagem Alpine própria (`infra/postgres`), rede interna `commonroom_net`, sem porta `5432` exposta no host por padrão                                                        | [`02 - INFRA_DOCKER_POSTGRES_PRISMA.md`](02%20-%20INFRA_DOCKER_POSTGRES_PRISMA.md)                                            |
+| ORM e migrations  | Prisma 6 (`prisma` + `@prisma/client`), `PrismaService` global no NestJS, `prisma migrate deploy` no arranque do container da API e no job `Quality` da CI                                     | [`05 - PRISMA_MIGRATIONS.md`](05%20-%20PRISMA_MIGRATIONS.md)                                                                  |
+| Schema vigente    | 4 modelos ativos (`User`, `Session`, `Club` e `ClubMember`) + enums `ClubPrivacy`, `ClubRole` e `ClubMemberStatus`, 5 migrations SQL versionadas e seed idempotente com Argon2id (`make seed`) | [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma) · [`apps/api/prisma/seed.ts`](../apps/api/prisma/seed.ts) |
+| Operação e backup | Volume persistente `commonroom_postgres_data`, `make backup` / `make restore FILE=...`, healthcheck `GET /api/health` com `SELECT 1`                                                           | [`definicao-infraestrutura.md`](definicao-infraestrutura.md)                                                                  |
 
 > **Diretriz de entrega:** este documento define o contrato de dados alvo do produto. As tabelas dos domínios E1 a E6 **não** serão criadas em uma única migration monolítica agora — serão aplicadas de forma incremental por épico (seção 7), mantendo o `schema.prisma`, a CI e os testes sempre sincronizados.
 
@@ -59,7 +59,7 @@ Este documento consolida as decisões técnicas de **persistência de dados**, *
 
 ### 2.3 Convenções de modelagem (alinhadas ao schema atual)
 
-Para manter coerência com `User`, `Session` e `Club` já no schema do repositório:
+Para manter coerência com `User`, `Session`, `Club` e `ClubMember` já no schema do repositório:
 
 | Aspecto             | Convenção adotada                                                                                                                                                                                                                                                                                                                      |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,7 +74,7 @@ Para manter coerência com `User`, `Session` e `Club` já no schema do repositó
 
 ## 3. Modelo de dados: entidades e relacionamentos
 
-O domínio do CommonRoom contempla as **20 entidades planejadas no PRD**, acrescidas da entidade `Session` (já implementada), da entidade `Club` (já implementada na F01) e de duas tabelas associativas indispensáveis para normalização limpa (`PollOption` e `UserReward`), além da previsão de `Like` como extensão leve em E4.
+O domínio do CommonRoom contempla as **20 entidades planejadas no PRD**, acrescidas da entidade `Session` (já implementada), da entidade `Club` (já implementada na F01), da entidade `ClubMember` (já implementada na F02) e de duas tabelas associativas indispensáveis para normalização limpa (`PollOption` e `UserReward`), além da previsão de `Like` como extensão leve em E4.
 
 ### 3.1 Visão geral das entidades por épico
 
@@ -82,7 +82,7 @@ O domínio do CommonRoom contempla as **20 entidades planejadas no PRD**, acresc
 | ----------- | ------------------------------------ | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | **E0 / E1** | Identidade, sessão e social          | `User`, `Session`, `Friendship`                                           | `User` e `Session` implementados; `Friendship` e campos de perfil planejados |
 | **E2**      | Catálogo unificado e busca           | `Media`, `MediaMetadata`                                                  | Planejado                                                                    |
-| **E3**      | Clubes, ciclos e enquetes            | `Club`, `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote` | `Club` implementado (F01); demais entidades planejadas                       |
+| **E3**      | Clubes, ciclos e enquetes            | `Club`, `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote` | `Club` (F01) e `ClubMember` (F02) implementados; demais entidades planejadas |
 | **E4**      | Progresso, anti-spoiler e avaliações | `Progress`, `Post`, `Comment`, `Review`, `Rating` _(+ `Like` opcional)_   | Planejado                                                                    |
 | **E5**      | Tempo real e notificações            | `Message` _(clubes)_, `Notification`                                      | Planejado                                                                    |
 | **E6**      | ML, gamificação e moderação          | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction`         | Planejado                                                                    |
@@ -370,7 +370,7 @@ erDiagram
 #### E3 — Clubes, Ciclos e Enquetes
 
 - **`Club`**: unidade central de comunidade. **Já no schema:** `name`, `slug`, `description`, `language`, `rules`, `privacy` (`PUBLIC | PRIVATE | INVITE_ONLY`), `ownerId` (`ON DELETE RESTRICT`). `coverUrl` permanece planejado. API da F01: [`09 - CLUBS.md`](09%20-%20CLUBS.md).
-- **`ClubMember`**: associação `User ↔ Club` com controle de papel (`role`: `OWNER | MODERATOR | MEMBER`) e ciclo de vida (`status`: `ACTIVE | PENDING | INVITED | BANNED`, `joinedAt`).
+- **`ClubMember`**: **já no schema.** Associação `User ↔ Club` com controle de papel (`role`: `OWNER | MODERATOR | MEMBER`) e ciclo de vida (`status`: `ACTIVE | PENDING | INVITED | BANNED`, `joinedAt`). Unicidade `(clubId, userId)`; `ON DELETE CASCADE` a partir de `Club` e de `User`. API da F02: [`10 - CLUB MEMBERS.md`](10%20-%20CLUB%20MEMBERS.md).
 - **`Cycle`**: ciclo de consumo de uma `Media` dentro de um `Club` (`startDate`, `endDate`, `status`: `PLANNED | ACTIVE | COMPLETED | ARCHIVED`). **Premissa inicial do MVP:** um clube possui no máximo **1 ciclo `ACTIVE` simultâneo**, preservando histórico completo de ciclos encerrados.
 - **`Checkpoint`**: marco progressivo dentro de um `Cycle` (`order`, `label`, `targetValue`, `dueDate`), usado tanto para ritmo do grupo quanto como referência de bloqueio anti-spoiler.
 - **`Poll` e `PollOption`**: enquetes vinculadas ao `Club` para escolha do próximo título/ciclo ou decisões do grupo (`title`, `status`: `OPEN | CLOSED`, `closesAt`, `allowMultiple: false` por padrão). Cada `PollOption` pode apontar para uma `Media` do catálogo local ou conter rótulo textual.
@@ -408,7 +408,9 @@ erDiagram
 | `User` → `Friendship`                               | 1:N (2 FKs)   | `Cascade`               | Remoção de conta encerra vínculos de amizade                                                                       |
 | `Media` → `MediaMetadata`                           | 1:1           | `Cascade`               | Metadados pertencem exclusivamente ao título                                                                       |
 | `Media` → `Cycle` / `Review` / `Rating`             | 1:N           | `Restrict`              | Impede apagar mídia já referenciada em histórico comunitário                                                       |
-| `Club` → `ClubMember` / `Poll` / `Message`          | 1:N           | `Cascade`               | Artefatos internos pertencem ao ciclo de vida do clube                                                             |
+| `Club` → `ClubMember`                               | 1:N           | `Cascade`               | Já implementada; membros pertencem ao ciclo de vida do clube                                                       |
+| `User` → `ClubMember`                               | 1:N           | `Cascade`               | Já implementada; apagar a conta remove as filiações                                                                |
+| `Club` → `Poll` / `Message`                         | 1:N           | `Cascade`               | Artefatos internos pertencem ao ciclo de vida do clube                                                             |
 | `Club` → `Cycle` → `Checkpoint`                     | 1:N → 1:N     | `Cascade`               | Estrutura hierárquica do clube                                                                                     |
 | `Poll` → `PollOption` → `Vote`                      | 1:N → 1:N     | `Cascade`               | Votos e opções dependem da enquete                                                                                 |
 | `User` → `Post` / `Comment` / `Message`             | 1:N           | `SetNull` + `deletedAt` | FKs `authorId` e `senderId` são nullable (`String?`); preserva integridade de discussões/chat ("usuário removido") |
@@ -428,7 +430,7 @@ erDiagram
 | `Friendship` | Sem duplicidade bidirecional nem auto-amizade | `pairKey @unique` (ex.: `min(a,b) + ":" + max(a,b)`) + `CHECK ("requesterId" <> "addresseeId")` _(SQL via `--create-only`)_           | Impede `A→B` e `B→A` simultâneos e auto-solicitação                        |
 | `Media`      | Unicidade por fonte externa                   | `@@unique([externalSource, externalId])` _(com `externalId` não nulo para fontes externas)_                                           | Evita duplicação do mesmo título ao importar APIs externas                 |
 | `Club`       | Slug único                                    | `slug @unique` _(já existente)_                                                                                                       | URLs canônicas únicas por clube                                            |
-| `ClubMember` | Filiação única                                | `@@unique([clubId, userId])`                                                                                                          | Usuário não pode entrar duas vezes no mesmo clube                          |
+| `ClubMember` | Filiação única                                | `@@unique([clubId, userId])` _(já existente)_                                                                                         | Usuário não pode entrar duas vezes no mesmo clube                          |
 | `Cycle`      | Um ciclo ativo por clube (MVP)                | Índice parcial SQL _(`--create-only`)_: `CREATE UNIQUE INDEX cycle_one_active_per_club ON "Cycle" ("clubId") WHERE status = 'ACTIVE'` | Garante no máximo 1 ciclo ativo por clube                                  |
 | `Checkpoint` | Ordem única no ciclo                          | `@@unique([cycleId, order])`                                                                                                          | Impede dois marcos na mesma posição                                        |
 | `Vote`       | Voto único por enquete                        | `@@unique([pollId, userId])`                                                                                                          | Impede voto duplicado em enquetes de escolha única                         |
@@ -448,7 +450,7 @@ erDiagram
 | **Rotação de refresh token (`Session`)**             | Duas requisições paralelas renovarem o mesmo token                               | **Já implementado:** `updateMany` condicional validando `refreshTokenHash`, `revokedAt: null` e `expiresAt > now` ([`06 - AUTHENTICATION.md`](06%20-%20AUTHENTICATION.md))                                                                                                                                                                                     |
 | **Votação simultânea e fechamento de `Poll`**        | Duplo voto ou voto aceito após o encerramento                                    | Transação Prisma validando `Poll.status === 'OPEN'` e `closesAt > now()` + `@@unique([pollId, userId])` (ou `upsert` quando troca de voto for permitida antes do encerramento)                                                                                                                                                                                 |
 | **Importação concorrente da mesma mídia (`Media`)**  | Dois usuários selecionam o mesmo título externo no mesmo instante → erro `P2002` | `upsert` atômico por `(externalSource, externalId)` com fallback de leitura caso ocorra conflito em corrida de inserção                                                                                                                                                                                                                                        |
-| **Gestão de papéis em `ClubMember`**                 | Último `OWNER` sair ou ser rebaixado simultaneamente, deixando clube órfão       | Transação com bloqueio de linha (`SELECT ... FOR UPDATE` nos registros de `OWNER` do clube) antes de rebaixar/remover                                                                                                                                                                                                                                          |
+| **Gestão de papéis em `ClubMember`**                 | Último `OWNER` sair ou ser rebaixado, deixando clube órfão                       | **Já na API:** o owner não sai, não é removido e não altera o próprio papel. Transferência de ownership e `SELECT ... FOR UPDATE` ficam para quando houver mais de um owner.                                                                                                                                                                                   |
 | **Atualização de `Progress` e leitura anti-spoiler** | Usuário tentar ler `Post` acima do seu progresso real                            | **Autorização 100% server-side:** a API consulta o progresso global `(userId, mediaId)` do usuário autenticado (tratando ausência como `0`) e aplica `effectiveThreshold = checkpoint.targetValue ?? post.spoilerThreshold ?? 0`; conteúdos acima desse limite são bloqueados/ocultados na resposta (exceto para autor do post e moderadores/`OWNER` do clube) |
 | **Chat de clube (`Message`) + reconexão Socket.IO**  | Perda ou duplicação de mensagens durante queda de conexão                        | Persistir primeiro no PostgreSQL com deduplicação opcional via `(senderId, clientMessageId)` para gerar `(createdAt, id)` canônico e só então emitir o evento Socket.IO; na reconexão, o cliente ressincroniza via REST usando cursor do último `(createdAt, id)` recebido                                                                                     |
 | **Concessão de `UserReward` e moderação assíncrona** | Retries de eventos gerarem badges ou ações duplicadas                            | Escrita idempotente (`createMany({ skipDuplicates: true })` / `upsert`) e registro auditável em `ModerationAction`                                                                                                                                                                                                                                             |
@@ -462,7 +464,7 @@ erDiagram
   - `Message(clubId, createdAt DESC, id DESC)` — paginação do chat de clube.
   - `Notification(userId, readAt, createdAt DESC)` — contagem de não lidas e caixa de notificações.
   - `Post(clubId, cycleId, createdAt DESC)` e `Post(checkpointId)` — listagem filtrada por ciclo/spoiler.
-  - `ClubMember(userId, status)` — listagem rápida dos clubes do usuário autenticado.
+  - `ClubMember(userId, status)` — **já no schema**; listagem rápida dos clubes do usuário autenticado.
 - **Recomendações e moderação (`E6`):**
   - `RecommendationEvent(userId, createdAt DESC)` e `RecommendationEvent(mediaId, eventType)`.
   - `ModerationAction(targetType, targetId, createdAt DESC)` e `ModerationAction(decision, createdAt DESC)` para fila de revisão.
@@ -544,16 +546,17 @@ flowchart LR
 
 Em vez de introduzir ~20 tabelas de uma vez durante o M0, o schema Prisma evoluirá junto com a implementação de cada épico de produto, preservando PRs pequenos, testes focados e a CI sempre verde:
 
-| Etapa      | Épico       | Entidades / alterações no `schema.prisma`                                    | Validação mínima na entrega                                               |
-| ---------- | ----------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Feito**  | **E0 / E1** | `User`, `Session` _(auth)_                                                   | `migrate deploy` + `auth.db.e2e-spec.ts`                                  |
-| **Feito**  | **E3-F01**  | `Club` + enum `ClubPrivacy` _(migration `add_club`)_                         | `migrate deploy` + `clubs.db.e2e-spec.ts`                                 |
-| **Fase 1** | **E1**      | Expansão de `User` (perfil, avatar, presença) + `Friendship`                 | Constraints de `pairKey` + testes de amizade/perfil                       |
-| **Fase 2** | **E2**      | `Media`, `MediaMetadata` + extensões/índices de busca (`pg_trgm`)            | Lazy upsert concorrente + testes de busca avançada + seed de catálogo     |
-| **Fase 3** | **E3**      | `ClubMember`, `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote`            | Índice parcial de ciclo ativo + concorrência em votos e `OWNER`           |
-| **Fase 4** | **E4**      | `Progress`, `Post`, `Comment`, `Review`, `Rating` _(+ `Like` se confirmado)_ | Testes de autorização anti-spoiler server-side + bounds de progresso/nota |
-| **Fase 5** | **E5**      | `Message` (chat de clubes), `Notification`                                   | Testes de paginação por cursor + reconexão Socket.IO                      |
-| **Fase 6** | **E6**      | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction`            | Idempotência de conquistas/moderação + pipeline de recomendação           |
+| Etapa      | Épico       | Entidades / alterações no `schema.prisma`                                            | Validação mínima na entrega                                               |
+| ---------- | ----------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| **Feito**  | **E0 / E1** | `User`, `Session` _(auth)_                                                           | `migrate deploy` + `auth.db.e2e-spec.ts`                                  |
+| **Feito**  | **E3-F01**  | `Club` + enum `ClubPrivacy` _(migration `add_club`)_                                 | `migrate deploy` + `clubs.db.e2e-spec.ts`                                 |
+| **Feito**  | **E3-F02**  | `ClubMember` + enums `ClubRole` e `ClubMemberStatus` _(migration `add_club_member`)_ | `migrate deploy` + `club-members.db.e2e-spec.ts`                          |
+| **Fase 1** | **E1**      | Expansão de `User` (perfil, avatar, presença) + `Friendship`                         | Constraints de `pairKey` + testes de amizade/perfil                       |
+| **Fase 2** | **E2**      | `Media`, `MediaMetadata` + extensões/índices de busca (`pg_trgm`)                    | Lazy upsert concorrente + testes de busca avançada + seed de catálogo     |
+| **Fase 3** | **E3**      | `Cycle`, `Checkpoint`, `Poll`, `PollOption`, `Vote`                                  | Índice parcial de ciclo ativo + concorrência em votos                     |
+| **Fase 4** | **E4**      | `Progress`, `Post`, `Comment`, `Review`, `Rating` _(+ `Like` se confirmado)_         | Testes de autorização anti-spoiler server-side + bounds de progresso/nota |
+| **Fase 5** | **E5**      | `Message` (chat de clubes), `Notification`                                           | Testes de paginação por cursor + reconexão Socket.IO                      |
+| **Fase 6** | **E6**      | `RecommendationEvent`, `Reward`, `UserReward`, `ModerationAction`                    | Idempotência de conquistas/moderação + pipeline de recomendação           |
 
 Em todas as fases, permanecem obrigatórias as regras de [`05 - PRISMA_MIGRATIONS.md`](05%20-%20PRISMA_MIGRATIONS.md): nunca editar migrations já integradas em `main`, executar `make backup` antes de migrations destrutivas e validar `prisma migrate deploy` tanto localmente (`make up`) quanto no job `Quality` da CI.
 

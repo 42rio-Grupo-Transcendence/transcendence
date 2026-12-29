@@ -1,6 +1,6 @@
 # CommonRoom — PostgreSQL, Prisma e rede Docker
 
-**Última atualização:** 28/12/2026  
+**Última atualização:** 29/12/2026  
 **Objetivo:** Descrever a camada de banco no desenho atual (imagem Postgres própria + Prisma + Compose em `infra/`).  
 **Operação do dia a dia:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)
 
@@ -114,7 +114,7 @@ Evite caracteres `@ # / ? %` na senha sem encoding na URL.
 
 ### Schema atual (`apps/api/prisma/schema.prisma`)
 
-Modelos atuais: **`User`** (username, email, passwordHash), **`Session`** (refreshTokenHash, expiresAt, revokedAt) e **`Club`** (slug, privacy, ownerId, rules).
+Modelos atuais: **`User`** (username, email, passwordHash), **`Session`** (refreshTokenHash, expiresAt, revokedAt), **`Club`** (slug, privacy, ownerId, rules) e **`ClubMember`** (role, status, joinedAt).
 
 ### Comandos (raiz do monorepo)
 
@@ -230,3 +230,4 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
 | 22/11/2026        | Reescrito para Postgres Alpine em `infra/postgres`, hostname `postgres`, sem porta pública padrão |
 | 22/11/2026        | Seed idempotente (`prisma/seed.ts`, `make seed`), contas demo e smoke de login com `Origin`       |
 | 30/11/2026        | Backup/restore (`make backup` / `make restore FILE=`), volume ≠ dump; health com `database`       |
+| 29/12/2026        | Schema vigente inclui `ClubMember`                                                                |
