@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateClubDto } from './dto/create-club.dto';
 import { UpdateClubDto } from './dto/update-club.dto';
 import { InviteClubDto } from './dto/invite-club.dto';
+import { UpdateClubMemberDto } from './dto/update-club-member.dto';
 
 import {
   BadRequestException,
@@ -168,7 +169,7 @@ export class ClubsService {
     return club.ownerId === userId;
   }
 
-  private async requireOwnerClub(userId: string, clubId: string) {
+  private async requireVisibleClub(userId: string, clubId: string) {
     const club = await this.prisma.club.findUnique({
       where: { id: clubId },
     });
@@ -187,9 +188,33 @@ export class ClubsService {
       throw new NotFoundException('Club not found');
     }
   
-    if (!this.isOwner(userId, club)) {
+    return { club, membership };
+  }
+  
+  private async requireOwnerClub(userId: string, clubId: string) {
+    const { club, membership } = await this.requireVisibleClub(userId, clubId);
+  
+    if (
+      !this.isOwner(userId, club) ||
+      membership?.status !== 'ACTIVE' ||
+      membership.role !== 'OWNER'
+    ) {
+      throw new ForbiddenException('Only the club owner can do this');
+    }
+  
+    return club;
+  }
+  
+  private async requireStaffClub(userId: string, clubId: string) {
+    const { club, membership } = await this.requireVisibleClub(userId, clubId);
+  
+    const isStaff =
+      membership?.status === 'ACTIVE' &&
+      (membership.role === 'OWNER' || membership.role === 'MODERATOR');
+  
+    if (!isStaff) {
       throw new ForbiddenException(
-        'Only the club owner can manage join requests',
+        'Only the club owner or a moderator can do this',
       );
     }
   
@@ -685,14 +710,15 @@ export class ClubsService {
   }
 
   async removeMember(
-    ownerId: string,
+    actorId: string,
     clubId: string,
     targetUserId: string,
   ): Promise<void> {
-    const club = await this.requireOwnerClub(ownerId, clubId);
+    const club = await this.requireStaffClub(actorId, clubId);
+    const actor = await this.findMembership(club.id, actorId);
   
-    if (targetUserId === ownerId) {
-      throw new BadRequestException('The club owner cannot remove themselves');
+    if (targetUserId === actorId) {
+      throw new BadRequestException('Use leave to exit the club');
     }
   
     const membership = await this.findMembership(club.id, targetUserId);
@@ -705,8 +731,42 @@ export class ClubsService {
       throw new ForbiddenException('The club owner cannot be removed');
     }
   
+    if (membership.role === 'MODERATOR' && actor?.role !== 'OWNER') {
+      throw new ForbiddenException('Only the club owner can remove a moderator');
+    }
+  
     await this.prisma.clubMember.delete({
       where: { id: membership.id },
     });
+  }
+
+  async updateMemberRole(
+    ownerId: string,
+    clubId: string,
+    targetUserId: string,
+    dto: UpdateClubMemberDto,
+  ): Promise<ClubMember> {
+    const club = await this.requireOwnerClub(ownerId, clubId);
+  
+    if (targetUserId === ownerId) {
+      throw new BadRequestException('The club owner cannot change their own role');
+    }
+  
+    const membership = await this.findMembership(club.id, targetUserId);
+  
+    if (!membership || membership.status !== 'ACTIVE') {
+      throw new NotFoundException('Club member not found');
+    }
+  
+    if (membership.role === 'OWNER') {
+      throw new ForbiddenException('The club owner role cannot be changed');
+    }
+  
+    const updated = await this.prisma.clubMember.update({
+      where: { id: membership.id },
+      data: { role: dto.role },
+    });
+  
+    return this.toMemberContract(updated);
   }
 }

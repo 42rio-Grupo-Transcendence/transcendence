@@ -21,6 +21,7 @@ import { ClubsService } from './clubs.service';
 import { CreateClubDto } from './dto/create-club.dto';
 import { UpdateClubDto } from './dto/update-club.dto';
 import { InviteClubDto } from './dto/invite-club.dto';
+import { UpdateClubMemberDto } from './dto/update-club-member.dto';
 
 @Controller('clubs')
 @UseGuards(JwtAuthGuard)
@@ -120,7 +121,7 @@ export class ClubsController {
   ): Promise<void> {
     return this.clubsService.leave(request.user.id, id);
   }
-  
+
   @Delete(':id/members/:userId')
   @HttpCode(HttpStatus.NO_CONTENT)
   removeMember(
@@ -129,6 +130,21 @@ export class ClubsController {
     @Param('userId', ParseUUIDPipe) userId: string,
   ): Promise<void> {
     return this.clubsService.removeMember(request.user.id, id, userId);
+  }
+
+  @Patch(':id/members/:userId')
+  updateMemberRole(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: UpdateClubMemberDto,
+  ): Promise<ClubMember> {
+    return this.clubsService.updateMemberRole(
+      request.user.id,
+      id,
+      userId,
+      dto,
+    );
   }
 
   @Get()
