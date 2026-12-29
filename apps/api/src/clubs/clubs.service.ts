@@ -227,8 +227,13 @@ export class ClubsService {
   }
   
   private canViewClubInterior(
+    club: { privacy: Club['privacy'] },
     membership: { status: string } | null,
   ): boolean {
+    if (club.privacy === 'PUBLIC') {
+      return true;
+    }
+  
     return membership?.status === 'ACTIVE';
   }
 
@@ -284,7 +289,7 @@ export class ClubsService {
 
     return {
       ...this.toCard(club),
-      rules: this.canViewClubInterior(membership) ? club.rules : null,
+      rules: this.canViewClubInterior(club, membership) ? club.rules : null,
     };
   }
 
@@ -374,7 +379,7 @@ export class ClubsService {
       throw new NotFoundException('Club not found');
     }
   
-    if (membership?.status !== 'ACTIVE') {
+    if (club.privacy !== 'PUBLIC' && membership?.status !== 'ACTIVE') {
       throw new ForbiddenException('Only active members can list club members');
     }
   
