@@ -649,4 +649,64 @@ export class ClubsService {
       where: { id: membership.id },
     });
   }
+
+  async leave(userId: string, clubId: string): Promise<void> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+  
+    if (!club) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    const membership = await this.findMembership(club.id, userId);
+  
+    if (
+      club.privacy === 'INVITE_ONLY' &&
+      membership?.status !== 'ACTIVE' &&
+      membership?.status !== 'INVITED'
+    ) {
+      throw new NotFoundException('Club not found');
+    }
+  
+    if (!membership || membership.status !== 'ACTIVE') {
+      throw new ForbiddenException('Only active members can leave this club');
+    }
+  
+    if (membership.role === 'OWNER' || club.ownerId === userId) {
+      throw new ConflictException(
+        'The club owner cannot leave while still owning the club',
+      );
+    }
+  
+    await this.prisma.clubMember.delete({
+      where: { id: membership.id },
+    });
+  }
+
+  async removeMember(
+    ownerId: string,
+    clubId: string,
+    targetUserId: string,
+  ): Promise<void> {
+    const club = await this.requireOwnerClub(ownerId, clubId);
+  
+    if (targetUserId === ownerId) {
+      throw new BadRequestException('The club owner cannot remove themselves');
+    }
+  
+    const membership = await this.findMembership(club.id, targetUserId);
+  
+    if (!membership || membership.status !== 'ACTIVE') {
+      throw new NotFoundException('Club member not found');
+    }
+  
+    if (membership.role === 'OWNER') {
+      throw new ForbiddenException('The club owner cannot be removed');
+    }
+  
+    await this.prisma.clubMember.delete({
+      where: { id: membership.id },
+    });
+  }
 }

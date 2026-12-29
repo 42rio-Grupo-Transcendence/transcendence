@@ -112,6 +112,25 @@ export class ClubsController {
     return this.clubsService.declineInvite(request.user.id, id);
   }
 
+  @Post(':id/leave')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  leave(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.clubsService.leave(request.user.id, id);
+  }
+  
+  @Delete(':id/members/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeMember(
+    @Req() request: Request & { user: { id: string } },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ): Promise<void> {
+    return this.clubsService.removeMember(request.user.id, id, userId);
+  }
+
   @Get()
   findAll(
     @Req() request: Request & { user: { id: string } },
