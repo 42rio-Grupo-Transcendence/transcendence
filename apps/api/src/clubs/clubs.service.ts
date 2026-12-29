@@ -420,7 +420,7 @@ export class ClubsService {
   }
 
   async listRequests(userId: string, clubId: string): Promise<ClubMember[]> {
-    const club = await this.requireOwnerClub(userId, clubId);
+    const club = await this.requireStaffClub(userId, clubId);
   
     const requests = await this.prisma.clubMember.findMany({
       where: {
@@ -527,7 +527,7 @@ export class ClubsService {
     clubId: string,
     targetUserId: string,
   ): Promise<ClubMember> {
-    const club = await this.requireOwnerClub(ownerId, clubId);
+    const club = await this.requireStaffClub(ownerId, clubId);
   
     const membership = await this.findMembership(club.id, targetUserId);
   
@@ -551,7 +551,7 @@ export class ClubsService {
     clubId: string,
     targetUserId: string,
   ): Promise<void> {
-    const club = await this.requireOwnerClub(ownerId, clubId);
+    const club = await this.requireStaffClub(ownerId, clubId);
   
     const membership = await this.findMembership(club.id, targetUserId);
   
@@ -569,7 +569,7 @@ export class ClubsService {
     clubId: string,
     dto: InviteClubDto,
   ): Promise<ClubMember> {
-    const club = await this.requireOwnerClub(ownerId, clubId);
+    const club = await this.requireStaffClub(ownerId, clubId);
   
     if (club.privacy !== 'INVITE_ONLY') {
       throw new BadRequestException(
@@ -616,7 +616,7 @@ export class ClubsService {
   }
 
   async listInvites(userId: string, clubId: string): Promise<ClubMember[]> {
-    const club = await this.requireOwnerClub(userId, clubId);
+    const club = await this.requireStaffClub(userId, clubId);
   
     const invites = await this.prisma.clubMember.findMany({
       where: {
