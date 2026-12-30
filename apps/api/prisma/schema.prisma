@@ -129,6 +129,20 @@ model Media {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
+  metadata       MediaMetadata?
+
   @@index([type, releaseYear])
   @@index([title])
+}
+
+model MediaMetadata {
+  id         String   @id @default(uuid())
+  mediaId    String   @unique
+  genres     String[] @default([])
+  creators   String[] @default([])
+  attributes Json     @default("{}")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  media      Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
 }
