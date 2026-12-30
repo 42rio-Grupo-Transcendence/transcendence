@@ -113,6 +113,10 @@ enum ExternalSource {
   JIKAN
 }
 
+/// Constraints SQL na migration media_progress_checks:
+/// - totalUnits > 0
+/// - progressUnit compatível com type
+/// - PERCENT exige totalUnits = 100
 model Media {
   id             String         @id @default(uuid())
   type           MediaType
