@@ -28,7 +28,8 @@ const mediaItems: SeedMedia[] = [
     type: 'BOOK',
     title: 'Duna',
     originalTitle: 'Dune',
-    synopsis: 'Paul Atreides chega a Arrakis, o planeta do deserto e da especiaria.',
+    synopsis:
+      'Paul Atreides chega a Arrakis, o planeta do deserto e da especiaria.',
     releaseYear: 1965,
     progressUnit: 'PAGE',
     totalUnits: 688,
@@ -44,7 +45,8 @@ const mediaItems: SeedMedia[] = [
     type: 'MOVIE',
     title: 'A Viagem de Chihiro',
     originalTitle: 'Sen to Chihiro no kamikakushi',
-    synopsis: 'Chihiro entra num mundo de espiritos e precisa libertar os pais.',
+    synopsis:
+      'Chihiro entra num mundo de espiritos e precisa libertar os pais.',
     releaseYear: 2001,
     progressUnit: 'MINUTE',
     totalUnits: 125,
@@ -75,7 +77,8 @@ const mediaItems: SeedMedia[] = [
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4',
     type: 'ANIME',
     title: 'Cowboy Bebop',
-    synopsis: 'Cacadores de recompensas cruzam o sistema solar atras de trabalhos.',
+    synopsis:
+      'Cacadores de recompensas cruzam o sistema solar atras de trabalhos.',
     releaseYear: 1998,
     progressUnit: 'EPISODE',
     totalUnits: 26,

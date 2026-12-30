@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { ClubsModule } from './clubs/clubs.module';
 import { AuthModule } from './auth/auth.module';
+import { MediaModule } from './media/media.module';
 import { APP_GUARD } from '@nestjs/core';
 import { OriginGuard } from './auth/guards/origin.guard';
 import { PrismaModule } from './prisma/prisma.module';
@@ -18,6 +19,8 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     PrismaModule,
     ClubsModule,
+    ClubsModule,
+    MediaModule,
   ],
   controllers: [AppController],
   providers: [

@@ -15,3 +15,10 @@ export type {
   CreateClubData,
   UpdateClubData,
 } from './club.js';
+
+export type {
+  ExternalSource,
+  MediaDetail,
+  MediaType,
+  ProgressUnit,
+} from './media.js';
