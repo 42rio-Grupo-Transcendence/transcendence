@@ -88,3 +88,47 @@ model ClubMember {
   @@unique([clubId, userId])
   @@index([userId, status])
 }
+
+enum MediaType {
+  BOOK
+  MOVIE
+  SERIES
+  ANIME
+}
+
+enum ProgressUnit {
+  PAGE
+  CHAPTER
+  MINUTE
+  EPISODE
+  PERCENT
+}
+
+enum ExternalSource {
+  LOCAL
+  TMDB
+  OPEN_LIBRARY
+  GOOGLE_BOOKS
+  ANILIST
+  JIKAN
+}
+
+model Media {
+  id             String         @id @default(uuid())
+  type           MediaType
+  title          String
+  originalTitle  String?
+  synopsis       String?
+  coverUrl       String?
+  releaseYear    Int?
+  progressUnit   ProgressUnit
+  totalUnits     Int
+  externalSource ExternalSource @default(LOCAL)
+  externalId     String?
+  syncedAt       DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([type, releaseYear])
+  @@index([title])
+}
