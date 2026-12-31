@@ -1,6 +1,6 @@
 # CommonRoom — CI no GitHub Actions
 
-**Última atualização:** 06/12/2026  
+**Última atualização:** 28/12/2026  
 **Arquivo:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)  
 **Operação local:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md)
 
@@ -16,7 +16,7 @@ Garantir, em todo push/PR para `main` e `homolog`, que o monorepo:
 - **aplica as migrations num PostgreSQL real e vazio**;
 - compila (`pnpm build`);
 - executa a suíte de testes atual (`pnpm test`);
-- corre **e2e de auth contra o Postgres** da CI (`auth.db.e2e-spec.ts`);
+- corre **e2e de auth e de clubes contra o Postgres** da CI (`auth.db.e2e-spec.ts`, `clubs.db.e2e-spec.ts`);
 - corre **Gitleaks** no histórico Git (job paralelo **Secret scan**);
 - corre **Trivy** no filesystem (job paralelo **Vuln scan**).
 
@@ -42,19 +42,19 @@ Branches de feature disparam a CI ao abrir (ou atualizar) um **Pull Request** pa
 
 Runner: `ubuntu-24.04`.
 
-| Etapa       | Comando / ação                                                    | O que prova                               |
-| ----------- | ----------------------------------------------------------------- | ----------------------------------------- |
-| Checkout    | `actions/checkout@v4`                                             | Código do commit no runner                |
-| pnpm + Node | `pnpm/action-setup` + `setup-node` (Node 24, pnpm 10.34.7, cache) | Ferramentas alinhadas ao repo             |
-| Install     | `pnpm install --frozen-lockfile`                                  | Lockfile consistente                      |
-| Format      | `pnpm format:check`                                               | Prettier sem reescrever na CI             |
-| Lint        | `pnpm lint`                                                       | oxlint / eslint dos pacotes               |
-| Generate    | `prisma generate`                                                 | Client gerado a partir do schema          |
-| Typecheck   | `pnpm typecheck`                                                  | `tsc --noEmit` (api + web)                |
-| Migrate     | `prisma migrate deploy`                                           | SQL das migrations num Postgres **vazio** |
-| Build       | `pnpm build`                                                      | API e web compilam                        |
-| Test        | `pnpm test`                                                       | Suites unitárias atuais passam            |
-| Auth e2e    | `pnpm --filter api test:e2e -- --runInBand auth.db.e2e-spec.ts`   | Register + login no Postgres da CI        |
+| Etapa            | Comando / ação                                                                       | O que prova                                            |
+| ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Checkout         | `actions/checkout@v4`                                                                | Código do commit no runner                             |
+| pnpm + Node      | `pnpm/action-setup` + `setup-node` (Node 24, pnpm 10.34.7, cache)                    | Ferramentas alinhadas ao repo                          |
+| Install          | `pnpm install --frozen-lockfile`                                                     | Lockfile consistente                                   |
+| Format           | `pnpm format:check`                                                                  | Prettier sem reescrever na CI                          |
+| Lint             | `pnpm lint`                                                                          | oxlint / eslint dos pacotes                            |
+| Generate         | `prisma generate`                                                                    | Client gerado a partir do schema                       |
+| Typecheck        | `pnpm typecheck`                                                                     | `tsc --noEmit` (api + web)                             |
+| Migrate          | `prisma migrate deploy`                                                              | SQL das migrations num Postgres **vazio**              |
+| Build            | `pnpm build`                                                                         | API e web compilam                                     |
+| Test             | `pnpm test`                                                                          | Suites unitárias atuais passam                         |
+| Auth + clubs e2e | `pnpm --filter api test:e2e -- --runInBand auth.db.e2e-spec.ts clubs.db.e2e-spec.ts` | Register/login e fluxo F01 de clubes no Postgres da CI |
 
 ### Postgres na CI (`services`)
 
@@ -70,9 +70,9 @@ O job sobe um serviço **`postgres:16-alpine`** (imagem oficial) com:
 postgresql://ci:ci@localhost:5432/commonroom
 ```
 
-**Importante:** esse Postgres da CI **não** é a imagem custom `infra/postgres` (Alpine + entrypoint do projeto). Serve para validar **migrations** e o e2e de auth de forma rápida e estável.
+**Importante:** esse Postgres da CI **não** é a imagem custom `infra/postgres` (Alpine + entrypoint do projeto). Serve para validar **migrations** e os e2e de auth e clubes de forma rápida e estável.
 
-O step **Auth e2e** usa `AppModule` real (Prisma, `OriginGuard`, cookies). Env do step: `JWT_ACCESS_SECRET` de teste e `FRONTEND_ORIGIN=http://localhost:8080`. Emails/usernames são únicos por execução. O ficheiro `auth.e2e-spec.ts` (refresh com serviço simulado) **não** entra neste step.
+O step **Auth + clubs e2e** usa `AppModule` real (Prisma, `OriginGuard`, cookies). Env do step: `JWT_ACCESS_SECRET` de teste e `FRONTEND_ORIGIN=http://localhost:8080`. Emails/usernames são únicos por execução. O ficheiro `auth.e2e-spec.ts` (refresh com serviço simulado) **não** entra neste step. O e2e de clubes está descrito em [`09 - CLUBS.md`](09%20-%20CLUBS.md).
 
 Localmente o e2e com banco precisa de `DATABASE_URL` apontando para um Postgres acessível (não o hostname Docker `postgres` no host). Sem banco, o ficheiro falha — esperado.
 
@@ -85,7 +85,7 @@ Corre **em paralelo** com Quality (não depende do Postgres). Scan de **filesyst
 - Action `aquasecurity/trivy-action@v0.36.0` (prefixo `v`; não `:latest`).
 - Binário Trivy `version: v0.70.0` (releases antigas, p.ex. `v0.65.0`, já não têm assets no GitHub — o install falha com exit 1 depois de “found version”).
 - Severidade `CRITICAL,HIGH`; `ignore-unfixed: true`; `exit-code: '1'` (falha o job se houver finding com patch).
-- Transitivas com patch na mesma major: `pnpm.overrides` na raiz com **`^`** (`body-parser`, `cross-spawn`, `multer`, `effect`) e lockfile commitado. Não usar `>=` (o pnpm pode saltar de major).
+- Transitivas com patch na mesma major: `pnpm.overrides` na raiz com **`^`** (`body-parser`, `cross-spawn`, `multer`, `effect`, `es-toolkit`) e lockfile commitado. Não usar `>=` (o pnpm pode saltar de major).
 - `.trivyignore` só para CVE pontual cuja correção é **major** (`CVE-2026-40345` / `deepmerge-ts` via Prisma). Não ignorar o lockfile nem o CRITICAL do `cross-spawn`.
 
 ## 5. Job Secret scan (Gitleaks)
@@ -159,7 +159,7 @@ Quality prova código e migrations. Dockerfiles são construídos no job **Docke
 
 - `pnpm test` pode passar com **mocks** (sem falar com Postgres).
 - `prisma migrate deploy` no service Postgres **prova** que o SQL versionado aplica num banco novo.
-- o e2e `auth.db.e2e-spec.ts` prova register/login no mesmo banco, **depois** do migrate.
+- os e2e `auth.db.e2e-spec.ts` e `clubs.db.e2e-spec.ts` provam register/login e o fluxo F01 de clubes no mesmo banco, **depois** do migrate.
 
 Os steps existem por motivos diferentes; um não substitui o outro.
 
@@ -193,8 +193,8 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | **Secret scan** / Gitleaks exit 1               | Leak real ou falso positivo; allowlist **mínima** em `.gitleaks.toml`                             |
 | **Vuln scan** / Trivy exit 1                    | CVE HIGH/CRITICAL com patch no lockfile; `pnpm.overrides` (mesma major) ou `.trivyignore` pontual |
 | Vuln scan falha em “found version” / install.sh | Action ou binário sem assets no GitHub; usar `trivy-action@v0.36.0` + `version: v0.70.0`          |
-| Auth e2e falha com P1001 / conexão              | `DATABASE_URL` e health do service Postgres; migrate tem de ter corrido                           |
-| Auth e2e `403 Origin required`                  | Header `Origin` = `FRONTEND_ORIGIN` do step (`http://localhost:8080`)                             |
+| Auth/clubs e2e falha com P1001 / conexão        | `DATABASE_URL` e health do service Postgres; migrate tem de ter corrido                           |
+| Auth/clubs e2e `403 Origin required`            | Header `Origin` = `FRONTEND_ORIGIN` do step (`http://localhost:8080`)                             |
 | `homolog-up` lowercase / unauthorized           | `GHCR_PREFIX` minúsculas sem `/`; `IMAGE_TAG` = 12 chars reais; PAT se o package for privado      |
 | Typecheck TS2835 `./auth` no contracts          | Imports relativos no pacote com extensão `.js` (`nodenext` na API)                                |
 
@@ -212,3 +212,4 @@ Ver também [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | 06/12/2026 | Trivy: action `v0.36.0` + binário `v0.70.0` (assets de `v0.65.0` removidos no GitHub)                               |
 | 06/12/2026 | `pnpm.overrides` para patches HIGH/CRITICAL; `.trivyignore` só `CVE-2026-40345`                                     |
 | 06/12/2026 | GHCR validado (`packages: write` + pull homolog); Publish só `main`/`homolog`                                       |
+| 28/12/2026 | E2e de clubes (`clubs.db.e2e-spec.ts`) no job Quality; override `es-toolkit`                                        |

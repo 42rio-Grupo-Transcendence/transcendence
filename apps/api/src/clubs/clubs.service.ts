@@ -1,0 +1,275 @@
+import { ConflictException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { ClubCard, Club } from '@commonroom/contracts';
+
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateClubDto } from './dto/create-club.dto';
+import { UpdateClubDto } from './dto/update-club.dto';
+
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+
+@Injectable()
+export class ClubsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(ownerId: string, dto: CreateClubDto): Promise<Club> {
+    const slug = await this.allocateSlug(dto.name);
+
+    try {
+      const club = await this.prisma.club.create({
+        data: {
+          name: dto.name.trim(),
+          slug,
+          description: dto.description.trim(),
+          language: dto.language.trim(),
+          rules: dto.rules.trim(),
+          privacy: dto.privacy ?? 'PUBLIC',
+          ownerId,
+        },
+      });
+
+      return this.toContract(club);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Club slug already exists');
+      }
+
+      throw error;
+    }
+  }
+
+  private async allocateSlug(
+    name: string,
+    excludeClubId?: string,
+  ): Promise<string> {
+    const base = this.slugify(name) || 'clube';
+    let candidate = base;
+    let suffix = 2;
+
+    while (true) {
+      const existing = await this.prisma.club.findUnique({
+        where: { slug: candidate },
+        select: { id: true },
+      });
+
+      if (!existing || existing.id === excludeClubId) {
+        return candidate;
+      }
+
+      candidate = `${base}-${suffix}`;
+      suffix += 1;
+    }
+  }
+
+  private slugify(name: string): string {
+    return name
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60);
+  }
+
+  private toContract(club: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    language: string;
+    rules: string;
+    privacy: Club['privacy'];
+    ownerId: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }): Club {
+    return {
+      id: club.id,
+      name: club.name,
+      slug: club.slug,
+      description: club.description,
+      language: club.language,
+      rules: club.rules,
+      privacy: club.privacy,
+      ownerId: club.ownerId,
+      createdAt: club.createdAt.toISOString(),
+      updatedAt: club.updatedAt.toISOString(),
+    };
+  }
+
+  private toCard(club: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    language: string;
+    privacy: Club['privacy'];
+    ownerId: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }): ClubCard {
+    return {
+      id: club.id,
+      name: club.name,
+      slug: club.slug,
+      description: club.description,
+      language: club.language,
+      privacy: club.privacy,
+      ownerId: club.ownerId,
+      createdAt: club.createdAt.toISOString(),
+      updatedAt: club.updatedAt.toISOString(),
+    };
+  }
+
+  private isOwner(userId: string, club: { ownerId: string }): boolean {
+    return club.ownerId === userId;
+  }
+
+  private canDiscoverClub(
+    userId: string,
+    club: { ownerId: string; privacy: Club['privacy'] },
+  ): boolean {
+    if (this.isOwner(userId, club)) {
+      return true;
+    }
+
+    return club.privacy === 'PUBLIC' || club.privacy === 'PRIVATE';
+  }
+
+  private canViewClubInterior(
+    userId: string,
+    club: { ownerId: string; privacy: Club['privacy'] },
+  ): boolean {
+    if (this.isOwner(userId, club)) {
+      return true;
+    }
+
+    return club.privacy === 'PUBLIC';
+  }
+
+  async findAll(userId: string): Promise<ClubCard[]> {
+    const clubs = await this.prisma.club.findMany({
+      where: {
+        OR: [
+          { privacy: 'PUBLIC' },
+          { privacy: 'PRIVATE' },
+          { ownerId: userId },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return clubs.map((club) => this.toCard(club));
+  }
+
+  async findOne(userId: string, clubId: string): Promise<Club> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+
+    return {
+      ...this.toCard(club),
+      rules: this.canViewClubInterior(userId, club) ? club.rules : null,
+    };
+  }
+
+  async update(
+    userId: string,
+    clubId: string,
+    dto: UpdateClubDto,
+  ): Promise<Club> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+
+    if (!this.isOwner(userId, club)) {
+      throw new ForbiddenException('Only the club owner can update this club');
+    }
+
+    const data: {
+      name?: string;
+      slug?: string;
+      description?: string;
+      language?: string;
+      rules?: string;
+      privacy?: Club['privacy'];
+    } = {};
+
+    if (dto.name !== undefined) {
+      const name = dto.name.trim();
+      data.name = name;
+
+      if (name !== club.name) {
+        data.slug = await this.allocateSlug(name, club.id);
+      }
+    }
+
+    if (dto.description !== undefined) {
+      data.description = dto.description.trim();
+    }
+
+    if (dto.language !== undefined) {
+      data.language = dto.language.trim();
+    }
+
+    if (dto.rules !== undefined) {
+      data.rules = dto.rules.trim();
+    }
+
+    if (dto.privacy !== undefined) {
+      data.privacy = dto.privacy;
+    }
+
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('No club fields to update');
+    }
+
+    const updated = await this.prisma.club.update({
+      where: { id: club.id },
+      data,
+    });
+
+    return this.toContract(updated);
+  }
+
+  async remove(
+    userId: string,
+    clubId: string,
+    confirm: boolean,
+  ): Promise<void> {
+    const club = await this.prisma.club.findUnique({
+      where: { id: clubId },
+    });
+
+    if (!club || !this.canDiscoverClub(userId, club)) {
+      throw new NotFoundException('Club not found');
+    }
+
+    if (!this.isOwner(userId, club)) {
+      throw new ForbiddenException('Only the club owner can delete this club');
+    }
+
+    if (!confirm) {
+      throw new BadRequestException('Club deletion requires confirmation');
+    }
+
+    await this.prisma.club.delete({
+      where: { id: club.id },
+    });
+  }
+}

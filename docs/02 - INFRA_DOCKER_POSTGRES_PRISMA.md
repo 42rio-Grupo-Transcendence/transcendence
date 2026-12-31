@@ -1,6 +1,6 @@
 # CommonRoom — PostgreSQL, Prisma e rede Docker
 
-**Última atualização:** 30/11/2026  
+**Última atualização:** 28/12/2026  
 **Objetivo:** Descrever a camada de banco no desenho atual (imagem Postgres própria + Prisma + Compose em `infra/`).  
 **Operação do dia a dia:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)
 
@@ -114,7 +114,7 @@ Evite caracteres `@ # / ? %` na senha sem encoding na URL.
 
 ### Schema atual (`apps/api/prisma/schema.prisma`)
 
-Modelos principais: **`User`** (username, email, passwordHash) e **`Session`** (refreshTokenHash, expiresAt, revokedAt).
+Modelos atuais: **`User`** (username, email, passwordHash), **`Session`** (refreshTokenHash, expiresAt, revokedAt) e **`Club`** (slug, privacy, ownerId, rules).
 
 ### Comandos (raiz do monorepo)
 

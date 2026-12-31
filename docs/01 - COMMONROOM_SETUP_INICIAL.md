@@ -52,7 +52,7 @@ Detalhes de comandos daquele dia permanecem válidos como histórico de bootstra
 
 ---
 
-## 4. Estado atual (22/11/2026)
+## 4. Estado atual (28/12/2026)
 
 Desde a fundação, o repositório evoluiu para:
 
@@ -60,12 +60,13 @@ Desde a fundação, o repositório evoluiu para:
 | -------------- | ---------------------------------------------------------- |
 | Monorepo       | `apps/api` + `apps/web`; lockfile pnpm versionado          |
 | Banco          | PostgreSQL em imagem **própria** Alpine (`infra/postgres`) |
-| ORM            | Prisma 6 em `apps/api/prisma` (User + Session)             |
+| ORM            | Prisma 6 em `apps/api/prisma` (User, Session e Club)       |
 | Orquestração   | `infra/docker-compose.yaml` + `Makefile`                   |
 | Entrada HTTP   | Serviço **`nginx`** (única porta pública `8080`)           |
 | API no Compose | Sem porta publicada no host; acesso via Nginx `/api`       |
 | Config runtime | `infra/.env` (modelo: `infra/.env.example`)                |
 | Auth           | Cadastro/login/sessão (ver `06 - AUTHENTICATION.md`)       |
+| Clubes         | API E3-F01 (ver `09 - CLUBS.md`); telas ainda não          |
 
 ### Árvore relevante hoje
 
@@ -103,3 +104,4 @@ Documentação operacional completa: [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INIC
 | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 14/10/2026 | Registro da fundação do monorepo                                                                                           |
 | 22/11/2026 | Conteúdo alinhado à infra Inception-style em `infra/`; removidas instruções obsoletas de execução sem Docker Compose atual |
+| 28/12/2026 | Schema vigente inclui `Club`; API E3-F01 documentada em `09 - CLUBS.md`                                                    |
