@@ -2,7 +2,7 @@ _This project has been created as part of the 42 curriculum by anacpp._
 
 # CommonRoom — ft_transcendence
 
-> **Status:** Product implementation in progress (E0 done; E1 auth in place; E3-F01 clubs API; E3-F02 members API)  
+> **Status:** Product implementation in progress (E0 done; E1 auth in place; E2-F01 catalog API; E3-F01 clubs API; E3-F02 members API)  
 > **Project:** ft_transcendence  
 > **Product:** CommonRoom  
 > **Repository:** `anacpp/transcendence`
@@ -40,7 +40,7 @@ Create a coherent multi-user social experience that connects:
 
 ## Current Project Phase
 
-The engineering foundation (**E0**) is in place. Product work has started: authentication (part of **E1**), the clubs API (**E3-F01**) and club members and roles (**E3-F02**).
+The engineering foundation (**E0**) is in place. Product work has started: authentication (part of **E1**), the unified catalog API (**E2-F01**), the clubs API (**E3-F01**) and club members and roles (**E3-F02**).
 
 Já em funcionamento:
 
@@ -48,21 +48,22 @@ Já em funcionamento:
 - Docker Compose com rede interna; Nginx é a única porta publicada (`8080`)
 - `Makefile` com `help` / `up` / `down` / `test` / `seed` / `backup` / `restore` / checks
 - Config em `infra/.env` (modelo: `infra/.env.example`)
-- Seed Prisma idempotente (`make seed`)
+- Seed Prisma idempotente (`make seed`): usuários de demo e catálogo local com os quatro tipos
 - Backup/restore lógico (`make backup`, `make restore FILE=…`; dumps em `backups/`, gitignored)
 - `GET /api/health` consulta o Postgres (`database: up` ou 503 se down)
 - Contribuição: [`CONTRIBUTING.md`](CONTRIBUTING.md), templates de PR/Issue (`task` e `bug`), `CODEOWNERS`
 - Node 24 pinado em `.nvmrc`
-- Contratos partilhados: `packages/contracts` (`AuthUser`; `Club`, `ClubCard`, `ClubMember`, `CreateClubData`, `UpdateClubData`)
+- Contratos partilhados: `packages/contracts` (`AuthUser`; `Club`, `ClubCard`, `ClubMember`, `CreateClubData`, `UpdateClubData`; `MediaDetail`, `MediaType`, `ProgressUnit`, `ExternalSource`)
 - Autenticação: cadastro, login, refresh, logout e sessão (cookies HttpOnly). Detalhes: [`docs/06 - AUTHENTICATION.md`](docs/06%20-%20AUTHENTICATION.md)
+- Catálogo (E2-F01, API): `Media` + `MediaMetadata`, seed local e `GET /api/media/:id`. Detalhes: [`docs/11 - MEDIA CATALOG.md`](docs/11%20-%20MEDIA%20CATALOG.md)
 - Clubes (E3-F01, API): `POST/GET/PATCH/DELETE /api/clubs`. Detalhes: [`docs/09 - CLUBS.md`](docs/09%20-%20CLUBS.md)
 - Membros e papéis (E3-F02, API): join, pedidos, convites, saída, remoção e papéis `OWNER`/`MODERATOR`/`MEMBER`. Detalhes: [`docs/10 - CLUB MEMBERS.md`](docs/10%20-%20CLUB%20MEMBERS.md)
-- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth, clubes e membros com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
+- CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — **Quality** (typecheck, migrate, testes, e2e auth, clubes, membros e catálogo com Postgres); **Vuln scan** (Trivy fs); **Secret scan** (Gitleaks); **Docker images**; **Publish images** para GHCR (`commonroom-{postgres,api,nginx}:<sha>`), só em push para `main`/`homolog` após Quality. Detalhes: [`docs/07 - CI_GITHUB_ACTIONS.md`](docs/07%20-%20CI_GITHUB_ACTIONS.md).
 - Homolog: `infra/docker-compose.homolog.yaml` + `make homolog-up` (pull por SHA, sem build). Publish e smoke (health) validados.
 
 Épico **E0** (fundação de engenharia no repo + GHCR + pull homolog): pronto. VPS partilhada e TLS de avaliação ficam fora deste fecho.
 
-E3-F01 e E3-F02 cobrem a API de clubes, membros e papéis. Telas, ciclos e enquetes ainda não entram neste fecho.
+E2-F01 cobre a API do catálogo unificado. E3-F01 e E3-F02 cobrem a API de clubes, membros e papéis. Telas, busca, importação externa, ciclos e enquetes ainda não entram neste fecho.
 
 Guia local: [`docs/GUIA_DE_INICIALIZAÇÃO.md`](docs/GUIA_DE_INICIALIZAÇÃO.md).  
 Como contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -154,7 +155,7 @@ The final choices, versions, constraints, and trade-offs will be recorded in the
 
 ## Database Schema
 
-The implemented schema currently contains `User`, `Session`, `Club`, and `ClubMember` (see [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma)). The remaining domain model from the PRD is still planned:
+The implemented schema currently contains `User`, `Session`, `Club`, `ClubMember`, `Media`, and `MediaMetadata` (see [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma)). The remaining domain model from the PRD is still planned:
 
 The initial domain model defined in the PRD includes:
 
@@ -191,7 +192,7 @@ The following table represents the **planned scope**, not completed implementati
 | EU   | UX, navigation, flows and screens     | Refinement                  |
 | E0   | Engineering foundation                | Done                        |
 | E1   | Identity and access                   | In progress (auth done)     |
-| E2   | Catalog and discovery                 | Planned                     |
+| E2   | Catalog and discovery                 | In progress (F01 API)       |
 | E3   | Clubs and cycles                      | In progress (F01 + F02 API) |
 | E4   | Progress and spoiler-aware discussion | Planned                     |
 | E5   | Real-time interaction                 | Planned                     |
@@ -329,6 +330,6 @@ A feature or module is considered complete only when:
 
 ## Project Status
 
-**Fase atual:** produto — E1 parcial (auth), E3-F01 (API de clubes) e E3-F02 (API de membros e papéis)  
-**Próximo:** telas de clube, o restante de E1/E2 e E3-F03 (ciclos)  
+**Fase atual:** produto — E1 parcial (auth), E2-F01 (API do catálogo), E3-F01 (API de clubes) e E3-F02 (API de membros e papéis)  
+**Próximo:** E2-F02 (página da obra), o restante de E1/E2, telas de clube e E3-F03 (ciclos)  
 **Entrega alvo:** meados de novembro/2026

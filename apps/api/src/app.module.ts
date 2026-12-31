@@ -19,7 +19,6 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     PrismaModule,
     ClubsModule,
-    ClubsModule,
     MediaModule,
   ],
   controllers: [AppController],
