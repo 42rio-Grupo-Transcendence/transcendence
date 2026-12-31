@@ -12,7 +12,6 @@ coverage/
 # Environment variables
 infra/.env
 infra/.env.homolog
-
 # Logs
 *.log
 

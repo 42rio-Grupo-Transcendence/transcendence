@@ -1,6 +1,6 @@
 # CommonRoom — Migrations do Prisma na inicialização do container
 
-**Última atualização:** 06/12/2026  
+**Última atualização:** 29/12/2026  
 **Objetivo:** Explicar por que e como `prisma migrate deploy` roda antes do NestJS no container da API.  
 **Dockerfile:** `infra/api/Dockerfile`  
 **Operação:** [`GUIA_DE_INICIALIZAÇÃO.md`](GUIA_DE_INICIALIZAÇÃO.md)  
@@ -42,6 +42,8 @@ apps/api/prisma/migrations/
 ├── 20261015005604_init/
 ├── 20261016023624_add_user_auth_fields/
 ├── 20261016032545_add_sessions/
+├── 20261220191853_add_club/
+├── 20261228184909_add_club_member/
 └── migration_lock.toml
 ```
 
@@ -100,7 +102,7 @@ docker compose -f infra/docker-compose.yaml --env-file infra/.env --project-dire
   exec -T postgres psql -U commonroom -d commonroom -c '\dt'
 ```
 
-Esperado: tabelas de domínio (`User`, `Session`, …) e `_prisma_migrations`.
+Esperado: tabelas de domínio (`User`, `Session`, `Club`, `ClubMember`) e `_prisma_migrations`.
 
 ### Teste isolado (opcional, sem apagar o volume do projeto)
 
@@ -127,10 +129,12 @@ Não use `postgres:17` como referência obrigatória da documentação vigente: 
 
 ## Histórico deste documento
 
-| Data              | Mudança                                                            |
-| ----------------- | ------------------------------------------------------------------ |
-| (versão anterior) | Referências a `apps/api/Dockerfile`, serviço `db`, `postgres:17`   |
-| 22/11/2026        | Alinhado a `infra/api/Dockerfile`, host `postgres` e Compose atual |
-| 22/11/2026        | Distinção migrate vs seed (`make seed` / `prisma db seed`)         |
-| 23/11/2026        | Referência à CI (migrate deploy no job Quality)                    |
-| 06/12/2026        | Ritual de migration destrutiva (link para o guia §7.2)             |
+| Data              | Mudança                                                             |
+| ----------------- | ------------------------------------------------------------------- |
+| (versão anterior) | Referências a `apps/api/Dockerfile`, serviço `db`, `postgres:17`    |
+| 22/11/2026        | Alinhado a `infra/api/Dockerfile`, host `postgres` e Compose atual  |
+| 22/11/2026        | Distinção migrate vs seed (`make seed` / `prisma db seed`)          |
+| 23/11/2026        | Referência à CI (migrate deploy no job Quality)                     |
+| 06/12/2026        | Ritual de migration destrutiva (link para o guia §7.2)              |
+| 28/12/2026        | Migration `add_club` e tabela `Club` no schema vigente              |
+| 29/12/2026        | Migration `add_club_member` e tabela `ClubMember` no schema vigente |

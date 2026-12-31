@@ -18,6 +18,8 @@ model User {
   updatedAt    DateTime  @updatedAt
 
   sessions     Session[]
+  ownedClubs   Club[]
+  memberships  ClubMember[]
 }
 
 model Session {
@@ -33,3 +35,56 @@ model Session {
   @@index([userId])
 }
 
+enum ClubPrivacy {
+  PUBLIC
+  PRIVATE
+  INVITE_ONLY
+}
+
+model Club {
+  id          String      @id @default(uuid())
+  name        String
+  slug        String      @unique
+  description String
+  language    String
+  rules       String
+  privacy     ClubPrivacy @default(PUBLIC)
+  ownerId     String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  members     ClubMember[]
+
+  @@index([ownerId])
+}
+
+enum ClubRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+
+enum ClubMemberStatus {
+  ACTIVE
+  PENDING
+  INVITED
+  BANNED
+}
+
+model ClubMember {
+  id        String           @id @default(uuid())
+  clubId    String
+  userId    String
+  role      ClubRole
+  status    ClubMemberStatus
+  joinedAt  DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  club      Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([userId, status])
+}

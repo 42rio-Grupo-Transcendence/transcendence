@@ -163,9 +163,9 @@ Regra: **branch ≠ ambiente**. A branch `homolog` publica artefatos; o ambiente
 8. `prisma migrate deploy` em Postgres de serviço (`postgres:16-alpine`, credenciais `ci`)
 9. `pnpm build`
 10. `pnpm test`
-11. Auth e2e no mesmo Postgres (`auth.db.e2e-spec.ts`)
+11. Auth, clubs e members e2e no mesmo Postgres (`auth.db.e2e-spec.ts`, `clubs.db.e2e-spec.ts`, `club-members.db.e2e-spec.ts`)
 
-O Postgres da CI **não** é a imagem `infra/postgres`; serve para provar migrations (e e2e de auth) em banco vazio de forma rápida.
+O Postgres da CI **não** é a imagem `infra/postgres`; serve para provar migrations (e e2e de auth, clubes e membros) em banco vazio de forma rápida.
 
 ### 5.3 Jobs paralelos / seguintes
 
