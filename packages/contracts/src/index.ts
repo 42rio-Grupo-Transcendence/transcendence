@@ -18,7 +18,9 @@ export type {
 
 export type {
   ExternalSource,
+  MediaCard,
   MediaDetail,
   MediaType,
+  PaginatedMedia,
   ProgressUnit,
 } from './media.js';

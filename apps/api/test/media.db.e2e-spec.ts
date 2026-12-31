@@ -172,4 +172,28 @@ describe('Media catalog F01 (e2e, Postgres)', () => {
     const broken = await user.get(`/api/media/${brokenSeriesId}`).expect(200);
     expect(broken.body.sequenceValid).toBe(false);
   });
+
+  it('lista o catalogo paginado e recusa query invalida', async () => {
+    await request(app.getHttpServer()).get('/api/media').expect(401);
+
+    const page1 = await user.get('/api/media?page=1&limit=2').expect(200);
+    expect(page1.body.page).toBe(1);
+    expect(page1.body.limit).toBe(2);
+    expect(page1.body.items).toHaveLength(2);
+    expect(page1.body.total).toBeGreaterThanOrEqual(5);
+    expect(page1.body.items[0].title).toBeDefined();
+    expect(page1.body.items[0].synopsis).toBeUndefined();
+
+    const page2 = await user.get('/api/media?page=2&limit=2').expect(200);
+    const idsPage1 = page1.body.items.map((item: { id: string }) => item.id);
+    const idsPage2 = page2.body.items.map((item: { id: string }) => item.id);
+    const overlap = idsPage1.filter((id: string) => idsPage2.includes(id));
+    expect(overlap).toEqual([]);
+
+    await user.get('/api/media?page=0').expect(400);
+    await user.get('/api/media?limit=100').expect(400);
+
+    const detail = await user.get(`/api/media/${bookId}`).expect(200);
+    expect(detail.body.id).toBe(bookId);
+  });
 });

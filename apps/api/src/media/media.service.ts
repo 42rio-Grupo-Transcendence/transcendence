@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { MediaDetail } from '@commonroom/contracts';
+import type { MediaCard, MediaDetail, PaginatedMedia } from '@commonroom/contracts';
 
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -7,6 +7,27 @@ import { PrismaService } from '../prisma/prisma.service';
 export class MediaService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findAll(page = 1, limit = 20): Promise<PaginatedMedia> {
+    const skip = (page - 1) * limit;
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.media.findMany({
+        skip,
+        take: limit,
+        orderBy: [{ title: 'asc' }, { id: 'asc' }],
+        include: { metadata: true },
+      }),
+      this.prisma.media.count(),
+    ]);
+
+    return {
+      items: rows.map((media) => this.toCard(media)),
+      page,
+      limit,
+      total,
+    };
+  }
+  
   async findOne(id: string): Promise<MediaDetail> {
     const media = await this.prisma.media.findUnique({
       where: { id },
@@ -20,6 +41,24 @@ export class MediaService {
     return this.toDetail(media);
   }
 
+  private toCard(media: {
+    id: string;
+    type: MediaCard['type'];
+    title: string;
+    coverUrl: string | null;
+    releaseYear: number | null;
+    metadata: { genres: string[] } | null;
+  }): MediaCard {
+    return {
+      id: media.id,
+      type: media.type,
+      title: media.title,
+      coverUrl: media.coverUrl,
+      releaseYear: media.releaseYear,
+      genres: media.metadata?.genres ?? [],
+    };
+  }
+  
   private toDetail(media: {
     id: string;
     type: MediaDetail['type'];

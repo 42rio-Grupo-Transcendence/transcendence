@@ -24,3 +24,19 @@ export type MediaDetail = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type MediaCard = {
+  id: string;
+  type: MediaType;
+  title: string;
+  coverUrl: string | null;
+  releaseYear: number | null;
+  genres: string[];
+};
+
+export type PaginatedMedia = {
+  items: MediaCard[];
+  page: number;
+  limit: number;
+  total: number;
+};
